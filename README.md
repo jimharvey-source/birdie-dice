@@ -1,4 +1,4 @@
-# Birdie Dice
+# BirdieDice
 
 A dice side game for a golf round. Created by Bryant Park, published by Allcow.
 Owned jointly by Bryant Park and Allcow Trading Company Ltd.

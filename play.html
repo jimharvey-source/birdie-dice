@@ -6,11 +6,11 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Birdie Dice">
+<meta name="apple-mobile-web-app-title" content="BirdieDice">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#3a6349">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style>
-<title>Birdie Dice</title>
+<title>BirdieDice</title>
 <meta name="description" content="A dice side game for your golf round. Net birdies roll the dice, double dice roll again, and a second net bogey before your next birdie is a wipeout.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
@@ -386,7 +386,7 @@ body.roller-open { overflow: hidden; }
 
 <main class="app">
   <header class="masthead">
-    <h1>Birdie Dice</h1>
+    <h1>BirdieDice</h1>
     <p class="tagline">Net birdies pay in dots</p>
     <p class="member">Clubhouse member</p>
   </header>
@@ -1092,7 +1092,7 @@ body.roller-open { overflow: hidden; }
     if (when === "end" && rounds) {
       box.appendChild(el("p", "", "This phone has kept " + plural(rounds, "round", "rounds") + ". Open the Clubhouse to see who really owns who."));
     } else {
-      box.appendChild(el("p", "", "Upgrade to the Birdie Dice Clubhouse and the bragging rights last longer than the drive home."));
+      box.appendChild(el("p", "", "Upgrade to the BirdieDice Clubhouse and the bragging rights last longer than the drive home."));
     }
     box.appendChild(perksList());
     box.appendChild(button("buy", "Buy now for " + PRICE, { act: "buy" }));
@@ -1324,7 +1324,7 @@ body.roller-open { overflow: hidden; }
     return moves;
   }
 
-  // A short brass-style flourish, written for Birdie Dice and played by the phone. Plays only after a tap.
+  // A short brass-style flourish, written for BirdieDice and played by the phone. Plays only after a tap.
   function fanfare() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -1366,7 +1366,7 @@ body.roller-open { overflow: hidden; }
   }
 
   function countdownText(rows, moves) {
-    var lines = ["Birdie Dice: The Final Countdown", dayLabel(state.startedAt || Date.now()), ""];
+    var lines = ["BirdieDice: The Final Countdown", dayLabel(state.startedAt || Date.now()), ""];
     if (moves.length) {
       lines.push("Settle up:");
       moves.forEach(function (m) { lines.push(m.from.p.name + " gives " + m.to.p.name + " " + plural(m.amount, "dot", "dots")); });
@@ -1450,7 +1450,7 @@ body.roller-open { overflow: hidden; }
       wa.target = "_blank";
       wa.rel = "noopener";
       var mail = el("a", "", "Email");
-      mail.href = "mailto:?subject=" + encodeURIComponent("Birdie Dice: The Final Countdown") + "&body=" + encodeURIComponent(text);
+      mail.href = "mailto:?subject=" + encodeURIComponent("BirdieDice: The Final Countdown") + "&body=" + encodeURIComponent(text);
       links.appendChild(wa);
       links.appendChild(mail);
       footer.appendChild(links);
@@ -1461,7 +1461,7 @@ body.roller-open { overflow: hidden; }
   }
 
   function resultsText(rows) {
-    var lines = ["Birdie Dice, " + dayLabel(state.startedAt || Date.now())];
+    var lines = ["BirdieDice, " + dayLabel(state.startedAt || Date.now())];
     rows.forEach(function (row) {
       lines.push(row.rank + ". " + row.p.name + ": " + plural(row.p.total, "dot", "dots") +
         " (" + plural(row.st.birdies, "birdie", "birdies") + ", " + plural(row.st.doubles, "double dice", "double dice") + ")");
@@ -1618,7 +1618,7 @@ body.roller-open { overflow: hidden; }
   function showInstallGuide() {
     upsell.textContent = "";
     var box = el("div", "modal-box install-guide");
-    var title = el("h2", "", "Add Birdie Dice to your Home Screen");
+    var title = el("h2", "", "Add BirdieDice to your Home Screen");
     title.id = "upsell-title";
     box.appendChild(title);
     var steps = el("ol", "guide");
@@ -1646,7 +1646,7 @@ body.roller-open { overflow: hidden; }
       guideStep(steps, null, "Tap Add or Install.");
     }
     box.appendChild(steps);
-    box.appendChild(el("p", "", "Birdie Dice then sits with your other apps and works with no signal on the course."));
+    box.appendChild(el("p", "", "BirdieDice then sits with your other apps and works with no signal on the course."));
     box.appendChild(button("buy", "Done", { act: "install-done" }));
     upsell.appendChild(box);
     upsell.hidden = false;
@@ -1664,7 +1664,7 @@ body.roller-open { overflow: hidden; }
   function installCard() {
     if (isInstalled() || readJSON(INSTALL_KEY, null)) return null;
     var card = el("section", "card install");
-    card.appendChild(el("h2", "", "Put Birdie Dice on your Home Screen"));
+    card.appendChild(el("h2", "", "Put BirdieDice on your Home Screen"));
     card.appendChild(el("p", "rule", "It sits with your other apps and works with no signal on the course."));
     var row = el("div", "row");
     row.appendChild(button("go", "Add to Home Screen", { act: "install" }));
@@ -2141,7 +2141,7 @@ body.roller-open { overflow: hidden; }
       var shareText = countdownText(rowsNow, settlement(rowsNow));
       var noted = function (note) { copiedNote = note; drawCount(); };
       if (navigator.share) {
-        navigator.share({ title: "Birdie Dice: The Final Countdown", text: shareText }).catch(function () { /* Closed the share sheet. */ });
+        navigator.share({ title: "BirdieDice: The Final Countdown", text: shareText }).catch(function () { /* Closed the share sheet. */ });
       } else if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareText).then(function () { noted("Copied. Paste it into your group chat, or use the links below."); },
           function () { noted("Use the WhatsApp or Email link below."); });
@@ -2163,7 +2163,7 @@ body.roller-open { overflow: hidden; }
       var text = resultsText(ranked());
       var done = function (note) { copiedNote = note; drawSummary(); };
       if (navigator.share) {
-        navigator.share({ title: "Birdie Dice results", text: text }).catch(function () { /* Closed the share sheet. */ });
+        navigator.share({ title: "BirdieDice results", text: text }).catch(function () { /* Closed the share sheet. */ });
       } else if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(function () { done("Results copied. Paste them into your group chat."); },
           function () { done("Could not copy the results on this phone."); });
