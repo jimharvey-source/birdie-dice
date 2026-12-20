@@ -387,7 +387,7 @@ body.roller-open { overflow: hidden; }
 <main class="app">
   <header class="masthead">
     <h1>BirdieDice</h1>
-    <p class="tagline">Net birdies pay in dots</p>
+    <p class="tagline">Golf with your buddies BUT better</p>
     <p class="member">Clubhouse member</p>
   </header>
   <p class="warning" id="storage-warning" role="alert" hidden>This browser isn't saving your game. Open the link in Safari, outside a private tab, before you start.</p>
@@ -1377,7 +1377,7 @@ body.roller-open { overflow: hidden; }
     rows.forEach(function (row) {
       lines.push(row.rank + ". " + row.p.name + ": " + plural(row.p.total, "dot", "dots") + ", net " + (row.net ? signed(row.net).replace("\u2212", "-") : "0"));
     });
-    lines.push("", "Play at birdie-dice.com");
+    lines.push("", "Golf with your buddies BUT better. Play at birdie-dice.com");
     return lines.join("\n");
   }
 
@@ -1466,7 +1466,7 @@ body.roller-open { overflow: hidden; }
       lines.push(row.rank + ". " + row.p.name + ": " + plural(row.p.total, "dot", "dots") +
         " (" + plural(row.st.birdies, "birdie", "birdies") + ", " + plural(row.st.doubles, "double dice", "double dice") + ")");
     });
-    lines.push("Play at birdie-dice.com");
+    lines.push("Golf with your buddies BUT better. Play at birdie-dice.com");
     return lines.join("\n");
   }
 

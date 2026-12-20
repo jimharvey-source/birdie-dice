@@ -1,7 +1,7 @@
 {
   "name": "BirdieDice",
   "short_name": "BirdieDice",
-  "description": "A dice side game for your golf round.",
+  "description": "Golf with your buddies BUT better. A dice side game for your golf round.",
   "start_url": "/play",
   "scope": "/",
   "display": "standalone",
