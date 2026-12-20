@@ -73,6 +73,11 @@ Saved games still use the key `birdie-dice-v1`, so nothing about saving has chan
 - Privacy and terms: contact is a Contact us button to jim@allcow.com. Company details sit on the terms page (company websites must show them); privacy names the controller and links there.
 - Footer: "Inspiration by Bryant Park, built by Allcow."
 
+## v7 (20 Dec 2026): Add to Home Screen button, "double dice"
+
+- **Add to Home Screen** is a button: on the setup card, under every game, and on the website (`/play?install=1`). Where the browser can install (Android, Chrome on a computer) it installs at once. iPhones cannot be installed by a website, so the button opens a numbered guide matched to the phone: Safari on iOS 26 (three-dot button, Share, Add to Home Screen, keep Open as Web App on), older Safari (Share button), Chrome on iPhone (Share in the address bar), other iPhone browsers (open in Safari).
+- **Wording**: "double" never stands alone. It is "double dice" for the dice and "double bogey" for the score, in the app, the rules and the website.
+
 ## Every release
 
 Change `VERSION` at the top of `sw.js`. Phones then fetch the new files.
@@ -92,6 +97,6 @@ new address with their game. Undo history does not travel.
 
 ## Tests
 
-107 browser checks plus API checks run (v6) in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
+113 browser checks plus API checks run (v7) in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
 offline reopen, import, the banner link, fonts, 320px width, and an even spread of
 faces over 60,000 rolls, plus the summary, the new bogey rule, undo and redo of the log, sharing, games saved before v2, and the Final Countdown sums from Jim's four-player example, the upgrade pop-ups, payment return, restore, saved players and the Clubhouse.
