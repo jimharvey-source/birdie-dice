@@ -10,7 +10,8 @@ Bryant's handover spec (`../Birdie-Dice-handover.md`) describes the game and sti
 
 | File | What it does |
 |---|---|
-| `index.html` | The game. Bryant's file with the launch changes below. |
+| `index.html` | The website front page. |
+| `play.html` | The game (served at /play). Bryant's file with the changes below. |
 | `privacy.html` | Privacy page. |
 | `sw.js` | Offline copy, so the game opens with no signal on the course. |
 | `manifest.webmanifest`, `icons/` | Home Screen install and icons. |
@@ -56,6 +57,22 @@ Saved games still use the key `birdie-dice-v1`, so nothing about saving has chan
 - The unlock lives in the browser. Someone who edits their browser storage could unlock it free; at £4.99 that risk is accepted.
 - **Wording**: every score is net; "bogey" and "bogeys"; **Wipeout** is the one name for a second net bogey before the next birdie. New `rules.html` and `terms.html`; privacy page covers Stripe.
 
+## v5 (20 Dec 2026): eagles and Jim's rules wording
+
+- **Eagle** button between Birdie and Bogey. A net eagle earns two rolls; a double on either roll earns its usual extra roll. The second roll shows "Eagle! Second roll". Eagles clear a bogey warning. Logged as "Eagle", counted in the summary and the Clubhouse (net eagles).
+- Rules page wording is Jim's edit of 20 Dec (one fix: "Every roll adds").
+- Clubhouse player cards add net eagles, dots per round and dots in all.
+
+## v6 (20 Dec 2026): friends' codes, Home Screen card, member look, the website
+
+- **The game moved to `/play`** (`play.html`, served by a rewrite in `vercel.json`). `index.html` is now the website front page. Phones opened from the Home Screen skip the front page and go straight to the game; `#import=` and `?paid=` links are passed on to `/play`. The manifest starts at `/play`. Saved games are untouched (same site, same storage).
+- **Friends' codes**: Stripe coupon P7HoSBg2 (100% off the Clubhouse, 100 uses) with promotion codes BRYANTSMATES and JIMSMATES, 50 uses each. Vercel env `BIRDIE_CODES` maps code to promotion code ID. The code box sits on the upgrade pop-up and the Clubhouse page; a code runs a £0 Stripe Checkout that takes the email, so restore by email works for code users too.
+- **Home Screen card** on the setup screen until dismissed or installed: iPhone steps, Android steps, or an Install button where the browser offers one.
+- **Member look**: paid phones show a gold "Clubhouse member" badge and a gold title.
+- **Website**: front page with screenshots of the real game, rules, the Final Countdown, the Clubhouse and golf days (Contact us to jim@allcow.com). Open Graph image `img/og.jpg`, `robots.txt`, `sitemap.xml`. Vercel Web Analytics on every page.
+- Privacy and terms: contact is a Contact us button to jim@allcow.com. Company details sit on the terms page (company websites must show them); privacy names the controller and links there.
+- Footer: "Inspiration by Bryant Park, built by Allcow."
+
 ## Every release
 
 Change `VERSION` at the top of `sw.js`. Phones then fetch the new files.
@@ -75,6 +92,6 @@ new address with their game. Undo history does not travel.
 
 ## Tests
 
-86 browser checks plus API checks run (v4) in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
+107 browser checks plus API checks run (v6) in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
 offline reopen, import, the banner link, fonts, 320px width, and an even spread of
 faces over 60,000 rolls, plus the summary, the new bogey rule, undo and redo of the log, sharing, games saved before v2, and the Final Countdown sums from Jim's four-player example, the upgrade pop-ups, payment return, restore, saved players and the Clubhouse.

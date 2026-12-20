@@ -1,8 +1,9 @@
 // Birdie Dice offline copy.
 // Change VERSION on every release so phones pick up the new files.
-var VERSION = "birdie-dice-2026-12-20e";
+var VERSION = "birdie-dice-2026-12-20h";
 var FILES = [
   "/",
+  "/play",
   "/privacy.html",
   "/rules.html",
   "/terms.html",
@@ -34,15 +35,16 @@ self.addEventListener("fetch", function (event) {
   var url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.indexOf("/_vercel/") === 0 || url.pathname.indexOf("/api/") === 0) return;
 
-  // Pages: try the network for three seconds, then fall back to the saved copy.
+  // Pages: try the network for three seconds, then fall back to the saved copy. The game is /play.
   if (req.mode === "navigate") {
+    var key = url.pathname;
     event.respondWith(new Promise(function (resolve) {
       var done = false;
       var fallback = function () {
         if (done) return;
         done = true;
-        caches.match(url.pathname === "/" ? "/" : req, { ignoreSearch: true }).then(function (hit) {
-          resolve(hit || caches.match("/"));
+        caches.match(key).then(function (hit) {
+          resolve(hit || caches.match("/play"));
         });
       };
       var timer = setTimeout(fallback, 3000);
@@ -50,9 +52,9 @@ self.addEventListener("fetch", function (event) {
         if (done) return;
         clearTimeout(timer);
         done = true;
-        if (res.ok) {
+        if (res.ok && !res.redirected) {
           var copy = res.clone();
-          caches.open(VERSION).then(function (cache) { cache.put(url.pathname === "/" ? "/" : req, copy); });
+          caches.open(VERSION).then(function (cache) { cache.put(key, copy); });
         }
         resolve(res);
       }).catch(function () { clearTimeout(timer); fallback(); });

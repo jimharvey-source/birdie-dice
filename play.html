@@ -1,0 +1,2205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Birdie Dice">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3a6349">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Birdie Dice</title>
+<meta name="description" content="A dice side game for your golf round. Net birdies roll the dice, doubles roll again, and a second net bogey before your next birdie is a wipeout.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+</head>
+<body>
+<style>
+/* Fonts are served from this site, so the game works offline and sends nothing to Google. */
+@font-face { font-family: "Fraunces"; font-weight: 700; font-style: normal; font-display: swap; src: url("/fonts/fraunces-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
+</style>
+<style>
+/* Layout: one column of scorecards on a fairway-green ground, built for one thumb on a course. */
+:root {
+  --fairway: #3a6349;
+  --rough: #1c3428;
+  --card: #faf8f3;
+  --ink: #1f3a2c;
+  --muted: #5d6b62;
+  --line: #e6e0d2;
+  --sand: #efe8da;
+  --sand-edge: #d9cfb8;
+  --birdie: #3f7f4d;
+  --bogey: #bb4640;
+  --gold: #e3b74c;
+  --gold-deep: #b98a1f;
+  --on-color: #ffffff;
+  --on-ground: #f0e9db;
+  --on-ground-muted: #b4c4b8;
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { background: var(--rough); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(var(--fairway), var(--rough) 560px) var(--rough);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 calc(32px + env(safe-area-inset-bottom, 0px));
+}
+button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.app { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+#view { width: 100%; }
+
+.masthead { text-align: center; color: var(--on-ground); padding-bottom: 6px; }
+.masthead::before { content: ""; display: block; width: 1px; height: 28px; margin: 0 auto 16px; background: var(--on-ground-muted); }
+h1 { margin: 0; font: 700 clamp(2.5rem, 12vw, 3.1rem)/1.05 var(--display); letter-spacing: -0.01em; }
+.tagline { margin: 8px 0 0; color: var(--on-ground-muted); }
+
+.warning { background: var(--bogey); color: var(--on-color); padding: 12px 16px; border-radius: 12px; font-weight: 500; line-height: 1.4; }
+
+.card { background: var(--card); border-radius: 24px; padding: 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.name { margin: 0; font: 700 1.6rem/1.15 var(--display); min-width: 0; overflow-wrap: anywhere; padding-top: 6px; }
+.score { text-align: right; flex: none; }
+.score b { display: block; font: 700 2.9rem/1 var(--display); font-variant-numeric: lining-nums; }
+.score b.pop { animation: pop 0.5s ease-out; }
+.score span { font-size: 0.78rem; letter-spacing: 0.1em; color: var(--muted); }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); color: var(--birdie); } 100% { transform: scale(1); } }
+
+.status { margin: 0; min-height: 1.4em; color: var(--bogey); font-weight: 500; line-height: 1.4; }
+
+/* Dice */
+.stage { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 76px; }
+.dice { display: flex; gap: 14px; }
+.die {
+  width: 68px; height: 68px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(145deg, #ffffff, #f2ead9);
+  border: 1px solid var(--line); border-radius: 15px;
+  box-shadow: 0 3px 7px rgba(31, 58, 44, 0.18);
+  font: 700 2.1rem/1 var(--display); font-variant-numeric: lining-nums;
+}
+.die.idle { color: transparent; opacity: 0.55; box-shadow: none; }
+.die.rolling { animation: shake-a 0.28s linear infinite; }
+.die.rolling + .die.rolling { animation: shake-b 0.24s linear infinite; }
+.die.landed { animation: land 0.5s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.die.double { border: 2px solid var(--gold); box-shadow: 0 0 0 4px rgba(227, 183, 76, 0.28), 0 3px 7px rgba(31, 58, 44, 0.18); }
+@keyframes shake-a {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-5px, -12px) rotate(-22deg); }
+  50% { transform: translate(4px, 1px) rotate(14deg); }
+  75% { transform: translate(-2px, -7px) rotate(-9deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes shake-b {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(5px, -9px) rotate(20deg); }
+  50% { transform: translate(-3px, 2px) rotate(-16deg); }
+  75% { transform: translate(3px, -11px) rotate(10deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+@keyframes land { 0% { transform: scale(1.3) rotate(-14deg); } 100% { transform: none; } }
+.readout { color: var(--muted); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.readout strong { color: var(--gold-deep); }
+.earlier { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 0.92rem; }
+.chip { padding: 4px 10px; border-radius: 999px; background: var(--sand); border: 1px solid var(--sand-edge); color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.turn { font-weight: 600; color: var(--birdie); }
+
+.calls { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 10px; align-items: stretch; }
+.call { min-height: 58px; border: 0; border-radius: 14px; color: var(--on-color); font-weight: 600; font-size: 1.05rem; box-shadow: 0 3px 8px rgba(31, 58, 44, 0.2); }
+.call:active:not(:disabled) { transform: translateY(1px); }
+.call:disabled { opacity: 0.55; cursor: default; }
+.birdie { background: var(--birdie); }
+.bogey { background: var(--bogey); }
+.eagle { background: var(--gold); color: var(--ink); }
+.par { background: var(--sand); color: var(--ink); border: 1px solid var(--sand-edge); box-shadow: none; font-size: 0.95rem; }
+.again {
+  grid-column: 1 / -1; min-height: 64px;
+  background: var(--gold); color: var(--ink); font-size: 1.2rem;
+  animation: glow 1.4s ease-in-out infinite;
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 3px 8px rgba(31, 58, 44, 0.2), 0 0 0 0 rgba(227, 183, 76, 0.55); }
+  50% { box-shadow: 0 3px 8px rgba(31, 58, 44, 0.2), 0 0 0 10px rgba(227, 183, 76, 0); }
+}
+
+.history { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.quiet { min-height: 46px; background: var(--sand); border: 1px solid var(--sand-edge); border-radius: 12px; color: var(--ink); font-weight: 600; }
+.quiet:disabled { opacity: 0.45; cursor: default; }
+
+.footer { display: grid; gap: 14px; justify-items: center; padding-top: 8px; text-align: center; }
+.saved { margin: 0; color: var(--on-ground-muted); font-size: 0.9rem; }
+.end-game { min-height: 54px; padding: 0 32px; background: var(--gold); color: var(--ink); border: 0; border-radius: 999px; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); }
+.summary h3 { margin: 0; font: 700 1.3rem/1.2 var(--display); }
+.summary h2 { margin: 0; font: 700 1.5rem/1.15 var(--display); }
+.summary .when { margin: -8px 0 0; color: var(--muted); font-size: 0.95rem; }
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.board li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--sand); }
+.board li.first { background: #f6e7bd; box-shadow: inset 0 0 0 2px var(--gold); }
+.board .rank { font: 700 1.3rem/1 var(--display); color: var(--muted); text-align: center; }
+.board .who { min-width: 0; }
+.board .who b { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.board .who small { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.board .pts { font: 700 1.8rem/1 var(--display); text-align: right; }
+.board .pts small { display: block; font: 500 0.7rem/1.2 var(--body); letter-spacing: 0.08em; color: var(--muted); }
+.swatch { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.chart { width: 100%; height: auto; display: block; }
+.chart-key { margin: -6px 0 0; color: var(--muted); font-size: 0.85rem; }
+.log-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.log-head h3 { margin: 0; font: 700 1.3rem/1.2 var(--display); display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; min-width: 0; }
+.log-head b { font: 700 1.6rem/1 var(--display); white-space: nowrap; }
+.tally { margin: -6px 0 0; color: var(--muted); font-size: 0.9rem; }
+.log { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.log th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 0 6px 6px 0; border-bottom: 1px solid var(--line); }
+.log td { padding: 8px 6px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.log td:first-child, .log th:first-child { color: var(--muted); white-space: nowrap; width: 3.4em; }
+.log .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.log .run { font-weight: 600; }
+.log .plus { color: var(--birdie); font-weight: 600; }
+.log .minus { color: var(--bogey); font-weight: 600; }
+.log .detail { display: block; color: var(--muted); font-size: 0.85rem; }
+.log tr.wipe td { color: var(--bogey); }
+.empty-log { margin: 0; color: var(--muted); }
+.owed { margin: 0; color: var(--gold-deep); font-weight: 600; }
+.summary-actions { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.copied { margin: 0; color: var(--on-ground); font-weight: 500; min-height: 1.4em; }
+.countdown-title { margin: 0; font: 700 clamp(1.9rem, 9vw, 2.4rem)/1.05 var(--display); color: var(--ink); }
+.countdown-title.flourish { animation: countdown 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.countdown-title.flourish::after { content: ""; display: block; height: 4px; margin-top: 10px; border-radius: 2px; background: var(--gold); transform-origin: left; animation: underline 0.9s 0.35s ease-out both; }
+@keyframes countdown { 0% { transform: scale(0.4); opacity: 0; letter-spacing: 0.2em; } 100% { transform: none; opacity: 1; letter-spacing: normal; } }
+@keyframes underline { 0% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+.reveal { animation: rise 0.5s ease-out both; }
+@keyframes rise { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.share-links { display: flex; gap: 18px; justify-content: center; }
+.share-links a { color: var(--on-ground); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .countdown-title.flourish, .countdown-title.flourish::after, .reveal { animation: none; } }
+.count-intro { margin: -6px 0 0; color: var(--muted); line-height: 1.5; }
+.handovers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.handovers li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--sand); }
+.handovers li span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.handovers li b { font: 700 1.4rem/1 var(--display); white-space: nowrap; }
+.square { margin: 0; font-weight: 600; color: var(--birdie); }
+.net { font: 700 2rem/1 var(--display); white-space: nowrap; }
+.net.up { color: var(--birdie); }
+.net.down { color: var(--bogey); }
+.net.even { color: var(--muted); }
+.vs { width: 100%; border-collapse: collapse; font-size: 0.98rem; }
+.vs td { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.vs td:last-child { text-align: right; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vs .detail { color: var(--muted); font-size: 0.88rem; }
+.vs .up { color: var(--birdie); }
+.vs .down { color: var(--bogey); }
+.vs tr.total td { border-bottom: 0; padding-top: 12px; font-weight: 600; }
+.modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(8, 16, 12, 0.72); }
+.modal-box { width: min(420px, 100%); max-height: calc(100vh - 40px); overflow: auto; background: var(--card); border-radius: 24px; padding: 24px 22px; display: grid; gap: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); animation: rise 0.35s ease-out both; }
+.modal-box h2 { margin: 0; font: 700 1.6rem/1.15 var(--display); }
+.modal-box p { margin: 0; color: var(--muted); line-height: 1.5; }
+.perks { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.perks li { padding-left: 26px; position: relative; line-height: 1.4; }
+.perks li::before { content: "\2713"; position: absolute; left: 0; top: 0; color: var(--birdie); font-weight: 700; }
+.buy { min-height: 56px; border: 0; border-radius: 14px; background: var(--birdie); color: var(--on-color); font-weight: 600; font-size: 1.08rem; box-shadow: 0 3px 8px rgba(31, 58, 44, 0.25); }
+.not-now { min-height: 44px; border: 0; background: none; color: var(--muted); font-weight: 500; text-decoration: underline; }
+.price-note { font-size: 0.85rem; text-align: center; }
+.toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 70; width: min(440px, calc(100% - 32px)); padding: 14px 16px; border-radius: 14px; background: var(--gold); color: var(--ink); font-weight: 600; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.roster { display: flex; flex-wrap: wrap; gap: 8px; }
+.roster button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--sand-edge); background: var(--sand); color: var(--ink); font-weight: 500; }
+.roster button[disabled] { opacity: 0.45; }
+.roster-label { margin: 0; font-weight: 600; font-size: 0.95rem; }
+.club-link { min-height: 48px; padding: 0 26px; background: transparent; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; font-weight: 600; }
+.statgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.statgrid div { background: var(--sand); border-radius: 12px; padding: 10px 8px; text-align: center; min-width: 0; }
+.statgrid b { display: block; font: 700 1.35rem/1.1 var(--display); }
+.statgrid span { display: block; font-size: 0.75rem; color: var(--muted); line-height: 1.25; margin-top: 3px; }
+.rivals { margin: 0; display: grid; gap: 4px; font-size: 0.95rem; }
+.records { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.records li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.records li span small { display: block; color: var(--muted); font-size: 0.85rem; }
+.records li b { font: 700 1.3rem/1.1 var(--display); white-space: nowrap; }
+.restore { display: grid; gap: 8px; }
+.restore input { min-height: 48px; border: 1px solid var(--sand-edge); border-radius: 12px; padding: 0 12px; font: inherit; background: #fff; color: var(--ink); width: 100%; }
+.restore-msg { margin: 0; font-size: 0.9rem; color: var(--bogey); min-height: 1.2em; }
+.rules-link { color: var(--birdie); font-weight: 600; margin-top: -6px; }
+.code-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.code-box input { min-height: 48px; border: 1px solid var(--sand-edge); border-radius: 12px; padding: 0 12px; font: inherit; text-transform: uppercase; background: #fff; color: var(--ink); min-width: 0; }
+.code-box button { min-height: 48px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--ink); color: var(--on-color); font-weight: 600; }
+.code-label { margin: 4px 0 0; font-weight: 600; color: var(--ink) !important; }
+.code-msg { margin: 0; font-size: 0.9rem; color: var(--bogey) !important; min-height: 1.2em; }
+.member { display: none; margin: 8px auto 0; width: fit-content; padding: 4px 12px; border-radius: 999px; background: var(--gold); color: var(--ink); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.02em; }
+body.pro .member { display: block; }
+body.pro .masthead h1 { color: #f6d77d; }
+body.pro .masthead::before { background: var(--gold); }
+.install { background: #f6efd9; border: 1px solid var(--gold); }
+.install ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.45; }
+.install .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.install .row button { min-height: 44px; padding: 0 18px; border-radius: 12px; font-weight: 600; }
+.install .go { border: 0; background: var(--birdie); color: var(--on-color); }
+.install .later { border: 1px solid var(--sand-edge); background: transparent; color: var(--ink); }
+.site-foot { max-width: 480px; margin: 28px auto 0; text-align: center; color: var(--on-ground-muted); font-size: 0.85rem; line-height: 1.6; }
+.site-foot a { color: var(--on-ground); }
+.ghost { min-height: 48px; padding: 0 26px; background: transparent; color: var(--on-ground); border: 1px solid var(--on-ground-muted); border-radius: 999px; }
+.confirm { display: grid; gap: 10px; width: 100%; }
+.confirm p { margin: 0; color: var(--on-ground); font-weight: 500; }
+.confirm div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ghost.danger { background: var(--bogey); border-color: var(--bogey); color: var(--on-color); font-weight: 600; padding: 0 10px; }
+.confirm .ghost { padding: 0 10px; }
+
+.setup h2 { margin: 0; font: 700 1.6rem/1.15 var(--display); }
+.setup p.rule { margin: 0; color: var(--muted); line-height: 1.5; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.field label { font-size: 0.85rem; color: var(--muted); font-weight: 500; }
+.field-row { display: flex; gap: 8px; }
+.field input { flex: 1; min-width: 0; height: 50px; padding: 0 14px; font: 500 1.05rem var(--body); color: var(--ink); background: #fff; border: 1px solid var(--sand-edge); border-radius: 12px; }
+.remove { width: 50px; flex: none; font-size: 1.3rem; line-height: 1; }
+.error { margin: 0; color: var(--bogey); font-weight: 500; }
+.start { width: 100%; }
+.setup-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+
+/* Full-screen dice roll */
+body.roller-open { overflow: hidden; }
+.roller {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; grid-template-rows: auto auto auto auto; align-content: center; justify-items: center;
+  gap: clamp(14px, 3.5vh, 30px); text-align: center; overflow: hidden;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background: radial-gradient(circle at 50% 45%, #3b6f4e 0%, #234832 45%, #10231a 100%);
+  color: var(--on-ground);
+  animation: roller-in 0.2s ease-out;
+}
+@keyframes roller-in { from { opacity: 0; } to { opacity: 1; } }
+.roller-head { display: grid; gap: 4px; }
+.roller-sub { margin: 0; color: var(--gold); letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.9rem; font-weight: 600; }
+.roller-name { margin: 0; font: 700 clamp(2rem, 9vw, 2.6rem)/1.1 var(--display); overflow-wrap: anywhere; }
+
+.table { --cube: min(34vw, 25vh, 160px); display: flex; gap: calc(var(--cube) * 0.32); perspective: 900px; padding-block: 18px 30px; }
+.slot { position: relative; width: var(--cube); height: var(--cube); transform-style: preserve-3d; }
+.cube-wrap { position: absolute; inset: 0; transform-style: preserve-3d; }
+.cube-wrap.toss { animation: toss 2s cubic-bezier(0.25, 0.7, 0.35, 1) both; }
+.slot + .slot .cube-wrap.toss { animation-delay: 0.08s; }
+.cube {
+  position: absolute; inset: 0; transform-style: preserve-3d;
+  transition: transform 1.95s cubic-bezier(0.1, 0.55, 0.15, 1);
+}
+.face, .core { position: absolute; inset: 0; }
+.face {
+  display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+  padding: 13%; border-radius: 17%;
+  background: radial-gradient(circle at 30% 22%, #ffffff 0%, #f6f0e3 55%, #e6dbc3 100%);
+  box-shadow: inset 0 0 0 1px rgba(31, 58, 44, 0.1), inset 0 -8px 16px rgba(31, 58, 44, 0.14);
+  backface-visibility: hidden;
+}
+.core { background: #e9dfc8; inset: 3%; }
+.core.cx { transform: rotateY(90deg); }
+.core.cy { transform: rotateX(90deg); }
+.pip, .gap { width: 74%; aspect-ratio: 1; place-self: center; border-radius: 50%; }
+.pip { background: radial-gradient(circle at 35% 30%, #456b56, #13241b 70%); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.35); }
+.f1 .pip { width: 100%; background: radial-gradient(circle at 35% 30%, #d8615a, #8e2a24 72%); }
+.f1 { transform: rotateY(0deg) translateZ(calc(var(--cube) / 2)); }
+.f6 { transform: rotateY(180deg) translateZ(calc(var(--cube) / 2)); }
+.f3 { transform: rotateY(90deg) translateZ(calc(var(--cube) / 2)); }
+.f4 { transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2)); }
+.f2 { transform: rotateX(90deg) translateZ(calc(var(--cube) / 2)); }
+.f5 { transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2)); }
+.shadow {
+  position: absolute; left: 8%; right: 8%; bottom: -26px; height: 18px; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45); filter: blur(7px);
+}
+.cube-wrap.toss + .shadow { animation: shadow 2s cubic-bezier(0.25, 0.7, 0.35, 1) both; }
+.slot + .slot .cube-wrap.toss + .shadow { animation-delay: 0.08s; }
+@keyframes toss {
+  0%   { transform: translate3d(0, -70vh, 0) scale(0.6); }
+  42%  { transform: translate3d(0, 0, 0) scale(1); }
+  56%  { transform: translate3d(0, -48px, 0); }
+  70%  { transform: translate3d(0, 0, 0); }
+  80%  { transform: translate3d(0, -14px, 0); }
+  88%, 100% { transform: translate3d(0, 0, 0); }
+}
+@keyframes shadow {
+  0%   { opacity: 0; transform: scale(0.3); }
+  42%  { opacity: 1; transform: scale(1); }
+  56%  { opacity: 0.6; transform: scale(0.8); }
+  70%, 100% { opacity: 1; transform: scale(1); }
+}
+.roller.is-double .face { box-shadow: inset 0 0 0 3px var(--gold), inset 0 -8px 16px rgba(31, 58, 44, 0.14); }
+
+/* Night sky for doubles: fades in over the green, fireworks paint on it, dice and text stay on top. */
+.roller { isolation: isolate; }
+.roller::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 38%, #151d3a 0%, #070a17 55%, #010205 100%);
+  opacity: 0; transition: opacity 0.45s ease-out;
+}
+.roller.night::before { opacity: 1; }
+.roller > :not(.fireworks) { position: relative; z-index: 2; }
+.fireworks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.roller.night .double-text {
+  font-size: clamp(2.4rem, 12vw, 3.4rem); color: #ffe08a;
+  text-shadow: 0 0 12px rgba(255, 200, 80, 0.9), 0 0 34px rgba(255, 150, 40, 0.6);
+  animation: wow 0.8s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.roller.night .good-luck { text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
+.roller-result, .roller-head { border-radius: 22px; transition: background-color 0.45s, box-shadow 0.45s; }
+.roller.night .roller-result, .roller.night .roller-head {
+  padding: 10px 18px; background-color: rgba(3, 5, 14, 0.72);
+  box-shadow: 0 0 40px 18px rgba(3, 5, 14, 0.72);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+.roller.night .roller-sum, .roller.night .roller-name { text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8); }
+@keyframes wow { 0% { transform: scale(0.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.good-luck { color: var(--on-ground); font: 600 1.15rem/1.35 var(--body); animation: pop 0.6s ease-out; }
+.roller-result { min-height: 7.2em; display: grid; align-content: start; gap: 4px; }
+.roller-result p { margin: 0; }
+.roller-sum { font: 700 clamp(2.4rem, 11vw, 3.2rem)/1 var(--display); animation: pop 0.45s ease-out; }
+.roller-total { color: var(--on-ground-muted); font-size: 1.05rem; }
+.double-text { color: var(--gold); font: 700 1.5rem/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; animation: pop 0.6s ease-out; }
+.roller-actions { display: grid; gap: 12px; width: min(380px, 100%); min-height: 64px; }
+.roller-actions .ghost { justify-self: center; }
+
+@media (max-width: 360px) {
+  .die { width: 58px; height: 58px; font-size: 1.8rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .again { animation: none; }
+}
+</style>
+
+<main class="app">
+  <header class="masthead">
+    <h1>Birdie Dice</h1>
+    <p class="tagline">Net birdies pay in dots</p>
+    <p class="member">Clubhouse member</p>
+  </header>
+  <p class="warning" id="storage-warning" role="alert" hidden>This browser isn't saving your game. Open the link in Safari, outside a private tab, before you start.</p>
+  <div id="view" class="app"></div>
+</main>
+<footer class="site-foot">
+  <p>Inspiration by Bryant Park, built by <a href="https://allcow.com">Allcow</a>.<br><a href="/">About</a> · <a href="/rules.html">Rules</a> · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a></p>
+</footer>
+
+<div class="modal" id="upsell" role="dialog" aria-modal="true" aria-labelledby="upsell-title" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="roller" id="roller" role="dialog" aria-modal="true" aria-labelledby="roller-name" hidden>
+  <canvas class="fireworks" id="fireworks" aria-hidden="true" hidden></canvas>
+  <div class="roller-head">
+    <p class="roller-sub" id="roller-sub">Birdie!</p>
+    <p class="roller-name" id="roller-name"></p>
+  </div>
+  <div class="table" aria-hidden="true">
+    <div class="slot"><div class="cube-wrap"><div class="cube"></div></div><div class="shadow"></div></div>
+    <div class="slot"><div class="cube-wrap"><div class="cube"></div></div><div class="shadow"></div></div>
+  </div>
+  <div class="roller-result" id="roller-result" aria-live="polite"></div>
+  <div class="roller-actions" id="roller-actions"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "birdie-dice-v1";
+  var ROLL_MS = 2100;
+  var MAX_HISTORY = 300;
+
+  var state = { screen: "setup", names: ["", ""], players: [] };
+  var rolling = {};   // player id -> true while their dice are tumbling
+  var landed = {};    // player id -> true for the moment the dice land
+  var confirmingNewRound = false;
+  var view = document.getElementById("view");
+  var warning = document.getElementById("storage-warning");
+
+  /* ---------- Saving ---------- */
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      warning.hidden = true;
+    } catch (e) {
+      warning.hidden = false;
+    }
+  }
+
+  function load() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY));
+      if (saved && Array.isArray(saved.players) && Array.isArray(saved.names)) {
+        state = saved;
+        state.players.forEach(function (p) { p.again = !!p.again; ensureLog(p); });
+      }
+    } catch (e) { /* Nothing usable saved: start fresh. */ }
+  }
+
+  // A game brought from the old Netlify address arrives after # in the link.
+  // The part after # never leaves the phone: browsers do not send it to the server.
+  function cleanRoll(r) {
+    if (!Array.isArray(r) || r.length !== 2) return null;
+    var a = Math.round(Number(r[0])), b = Math.round(Number(r[1]));
+    return (a >= 1 && a <= 6 && b >= 1 && b <= 6) ? [a, b] : null;
+  }
+  function importFromLink() {
+    var m = /^#import=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m) return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; }
+    var incoming;
+    try {
+      var b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      incoming = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    } catch (e) { return; }
+    if (!incoming || !Array.isArray(incoming.players) || !Array.isArray(incoming.names)) return;
+    var players = incoming.players.slice(0, 12).map(function (p, i) {
+      var total = Math.max(0, Math.round(Number(p.total) || 0));
+      var wiped = p.wipedFrom === null || p.wipedFrom === undefined ? null : Math.max(0, Math.round(Number(p.wipedFrom) || 0));
+      return {
+        id: "p" + i,
+        name: String(p.name || "").slice(0, 24) || ("Player " + (i + 1)),
+        total: total,
+        streak: p.streak === 1 ? 1 : 0,
+        rolls: (Array.isArray(p.rolls) ? p.rolls : []).map(cleanRoll).filter(Boolean),
+        wipedFrom: wiped,
+        again: !!p.again,
+        eagle: false,
+        bonus: 0,
+        past: [],
+        future: [],
+        log: [],
+        logFuture: []
+      };
+    });
+    var names = incoming.names.slice(0, 12).map(function (n) { return String(n || "").slice(0, 24); });
+    if (names.length < 1) names = ["", ""];
+    var screen = (incoming.screen === "game" || incoming.screen === "summary" || incoming.screen === "count" || incoming.screen === "clubhouse") && players.length ? "game" : "setup";
+    var hasGame = state.screen === "game" && state.players.length;
+    if (hasGame && !window.confirm("Replace the game on this phone with the one from the old link?")) return;
+    state = { screen: screen, names: names, players: players };
+  }
+
+  /* ---------- Rules ---------- */
+
+  // Each die uses the phone's secure random numbers, with no bias towards any face.
+  function die() {
+    try {
+      var buf = new Uint8Array(1);
+      do { crypto.getRandomValues(buf); } while (buf[0] >= 252);
+      return (buf[0] % 6) + 1;
+    } catch (e) {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+  }
+  function rollPair() { return [die(), die()]; }
+  function isDouble(r) { return r[0] === r[1]; }
+  function sumRolls(rolls) { return rolls.reduce(function (t, r) { return t + r[0] + r[1]; }, 0); }
+
+  function snapshot(p) {
+    return { total: p.total, streak: p.streak, rolls: p.rolls, wipedFrom: p.wipedFrom, again: p.again, n: p.log.length, eagle: !!p.eagle, bonus: p.bonus || 0 };
+  }
+  function restore(p, s) {
+    p.total = s.total; p.streak = s.streak; p.rolls = s.rolls; p.wipedFrom = s.wipedFrom; p.again = !!s.again;
+    p.eagle = !!s.eagle; p.bonus = s.bonus || 0;
+  }
+  function record(p) {
+    p.past.push(snapshot(p));
+    if (p.past.length > MAX_HISTORY) p.past.shift();
+    p.future = [];
+    p.logFuture = [];
+  }
+
+  // The game log: one entry per tap, for the summary at the end.
+  // k: "b" birdie roll, "e" eagle's first roll, "a" any further roll (doubles or the eagle's second roll),
+  // "p" par, "g" first bogey, "w" wipeout (second bogey before a birdie or eagle).
+
+  // After every roll: doubles roll again; otherwise an eagle's second roll is still owed.
+  function afterRoll(p, r) {
+    if (isDouble(r)) { p.again = true; return; }
+    if (p.bonus > 0) { p.bonus -= 1; p.again = true; return; }
+    p.again = false;
+  }
+  function logIt(p, entry) {
+    entry.t = Date.now();
+    entry.tot = p.total;
+    p.log.push(entry);
+  }
+
+  // Older saved games have no log; give every player one so the rest of the code can rely on it.
+  function ensureLog(p) {
+    if (!Array.isArray(p.log)) p.log = [];
+    if (!Array.isArray(p.logFuture)) p.logFuture = [];
+  }
+
+  // Every roll is decided and saved the moment the button is tapped; the animation only reveals it.
+  var actions = {
+    birdie: function (p) {
+      if (p.again) return false;
+      record(p);
+      var r = rollPair();
+      p.rolls = [r];
+      p.total += r[0] + r[1];
+      p.eagle = false;
+      p.bonus = 0;
+      afterRoll(p, r);
+      p.streak = 0;
+      p.wipedFrom = null;
+      logIt(p, { k: "b", r: r });
+      return true;
+    },
+    eagle: function (p) {
+      if (p.again) return false;
+      record(p);
+      var r = rollPair();
+      p.rolls = [r];
+      p.total += r[0] + r[1];
+      p.eagle = true;
+      p.bonus = 1;
+      afterRoll(p, r);
+      p.streak = 0;
+      p.wipedFrom = null;
+      logIt(p, { k: "e", r: r });
+      return true;
+    },
+    again: function (p) {
+      if (!p.again) return false;
+      record(p);
+      var r = rollPair();
+      p.rolls = p.rolls.concat([r]);
+      p.total += r[0] + r[1];
+      afterRoll(p, r);
+      logIt(p, { k: "a", r: r });
+      return true;
+    },
+    par: function (p) {
+      if (p.again) return false;
+      record(p);
+      p.streak = 0;
+      p.wipedFrom = null;
+      logIt(p, { k: "p" });
+    },
+    bogey: function (p) {
+      if (p.again) return false;
+      record(p);
+      p.wipedFrom = null;
+      p.streak += 1;
+      if (p.streak >= 2) {
+        p.wipedFrom = p.total;
+        p.total = 0;
+        p.streak = 0;
+        p.rolls = [];
+        logIt(p, { k: "w", from: p.wipedFrom });
+      } else {
+        logIt(p, { k: "g" });
+      }
+    },
+    undo: function (p) {
+      if (!p.past.length) return;
+      var target = p.past.pop();
+      p.future.push(snapshot(p));
+      restore(p, target);
+      p.logFuture.push(typeof target.n === "number" ? p.log.splice(target.n) : []);
+    },
+    redo: function (p) {
+      if (!p.future.length) return;
+      p.past.push(snapshot(p));
+      restore(p, p.future.pop());
+      p.log = p.log.concat(p.logFuture.pop() || []);
+    }
+  };
+
+  /* ---------- Drawing ---------- */
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function button(className, label, data, disabled) {
+    var b = el("button", className, label);
+    b.type = "button";
+    Object.keys(data).forEach(function (k) { b.dataset[k] = data[k]; });
+    b.disabled = !!disabled;
+    return b;
+  }
+
+  function statusText(p) {
+    if (p.wipedFrom !== null && p.wipedFrom !== undefined) {
+      return "Wipeout! " + p.wipedFrom + " " + (p.wipedFrom === 1 ? "dot" : "dots") + " gone.";
+    }
+    if (p.streak === 1) return "1 bogey. Another before a birdie or eagle is a wipeout.";
+    return "";
+  }
+
+  function fillCard(card, p) {
+    card.textContent = "";
+    var isRolling = !!rolling[p.id];
+    var last = p.rolls.length ? p.rolls[p.rolls.length - 1] : null;
+    var earlier = p.rolls.slice(0, -1);
+
+    var head = el("div", "card-head");
+    head.appendChild(el("h2", "name", p.name));
+    var score = el("div", "score");
+    var total = el("b", landed[p.id] ? "pop" : "", String(isRolling && last ? p.total - last[0] - last[1] : p.total));
+    score.appendChild(total);
+    score.appendChild(el("span", "", "DOTS"));
+    head.appendChild(score);
+    card.appendChild(head);
+
+    var status = el("p", "status", statusText(p));
+    status.setAttribute("aria-live", "polite");
+    card.appendChild(status);
+
+    // The two dice.
+    var stage = el("div", "stage");
+    var dice = el("div", "dice");
+    for (var i = 0; i < 2; i++) {
+      var cls = "die";
+      if (!last) cls += " idle";
+      else if (isRolling) cls += " idle";
+      else {
+        if (landed[p.id]) cls += " landed";
+        if (isDouble(last)) cls += " double";
+      }
+      dice.appendChild(el("div", cls, last && !isRolling ? String(last[i]) : "0"));
+    }
+    stage.appendChild(dice);
+    var readout = el("div", "readout");
+    readout.setAttribute("aria-live", "polite");
+    if (!last) {
+      readout.textContent = p.past.length ? "" : "Waiting for a birdie";
+    } else if (isRolling) {
+      readout.textContent = "Rolling…";
+    } else {
+      readout.textContent = "= " + (last[0] + last[1]);
+      if (isDouble(last)) {
+        readout.appendChild(document.createTextNode(" "));
+        readout.appendChild(el("strong", "", "Doubles!"));
+      }
+    }
+    stage.appendChild(readout);
+    card.appendChild(stage);
+
+    // Earlier rolls in this birdie, once there has been a double.
+    if (earlier.length) {
+      var row = el("div", "earlier");
+      row.appendChild(el("span", "", "Earlier:"));
+      earlier.forEach(function (r) { row.appendChild(el("span", "chip", r[0] + " + " + r[1])); });
+      if (!isRolling) row.appendChild(el("span", "turn", (p.eagle ? "This eagle: +" : "This birdie: +") + sumRolls(p.rolls)));
+      card.appendChild(row);
+    }
+
+    var calls = el("div", "calls");
+    if (p.again && !isRolling) {
+      var lastRoll = p.rolls.length ? p.rolls[p.rolls.length - 1] : null;
+      calls.appendChild(button("call again", lastRoll && !isDouble(lastRoll) ? "Eagle! Second roll" : "Congrats! Roll Again", { act: "again", id: p.id }));
+    } else {
+      calls.appendChild(button("call birdie", "Birdie", { act: "birdie", id: p.id }, isRolling));
+      // Pars change nothing: a bogey stays live until a birdie or an eagle clears it.
+      calls.appendChild(button("call eagle", "Eagle", { act: "eagle", id: p.id }, isRolling));
+      calls.appendChild(button("call bogey", "Bogey", { act: "bogey", id: p.id }, isRolling));
+    }
+    card.appendChild(calls);
+
+    var history = el("div", "history");
+    history.appendChild(button("quiet", "↺ Undo", { act: "undo", id: p.id }, isRolling || !p.past.length));
+    history.appendChild(button("quiet", "Redo ↻", { act: "redo", id: p.id }, isRolling || !p.future.length));
+    card.appendChild(history);
+  }
+
+  function refreshCard(p) {
+    var card = document.getElementById("player-" + p.id);
+    if (card) fillCard(card, p);
+  }
+
+  function drawGame() {
+    view.textContent = "";
+    state.players.forEach(function (p) {
+      var card = el("section", "card");
+      card.id = "player-" + p.id;
+      fillCard(card, p);
+      view.appendChild(card);
+    });
+
+    var footer = el("div", "footer");
+    if (confirmingNewRound) {
+      var box = el("div", "confirm");
+      box.appendChild(el("p", "", "End this round and clear every score?"));
+      var row = el("div");
+      row.appendChild(button("ghost", "Keep playing", { act: "cancel-new" }));
+      row.appendChild(button("ghost danger", "Clear scores", { act: "confirm-new" }));
+      box.appendChild(row);
+      footer.appendChild(box);
+    } else {
+      footer.appendChild(button("end-game", "End game", { act: "end-game" }));
+      footer.appendChild(button("ghost", "Start new round", { act: "ask-new" }));
+    }
+    footer.appendChild(el("p", "saved", "Every tap saves on this phone. If the page closes, reopen the same link."));
+    view.appendChild(footer);
+  }
+
+  /* ---------- End of game summary ---------- */
+
+  // Player colours avoid the birdie green and bogey red used for scores.
+  var COLOURS = ["#2f6db3", "#b98a1f", "#7a4fb0", "#1f8a8a", "#d2691e", "#c2417a", "#4b5bbf", "#6b8e23", "#8b5a2b", "#5d6b62", "#0f5c7a", "#9a3fb0"];
+  var copiedNote = "";
+
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function clock(t) {
+    var d = new Date(t);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function dayLabel(t) {
+    try { return new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+    catch (e) { return new Date(t).toDateString(); }
+  }
+
+  // Turn the raw log into lines: a birdie and its roll-agains become one line.
+  function logLines(p) {
+    var lines = [];
+    p.log.forEach(function (e) {
+      if (e.k === "a" && lines.length && (lines[lines.length - 1].kind === "birdie" || lines[lines.length - 1].kind === "eagle")) {
+        var line = lines[lines.length - 1];
+        line.rolls.push(e.r);
+        line.change += e.r[0] + e.r[1];
+        line.tot = e.tot;
+        return;
+      }
+      if (e.k === "e") {
+        lines.push({ kind: "eagle", t: e.t, rolls: [e.r], change: e.r[0] + e.r[1], tot: e.tot });
+      } else if (e.k === "b" || e.k === "a") {
+        lines.push({ kind: "birdie", t: e.t, rolls: [e.r], change: e.r[0] + e.r[1], tot: e.tot });
+      } else if (e.k === "g") {
+        lines.push({ kind: "bogey", t: e.t, change: 0, tot: e.tot });
+      } else if (e.k === "w") {
+        lines.push({ kind: "wipe", t: e.t, change: -(e.from || 0), tot: 0 });
+      } else if (e.k === "p") {
+        lines.push({ kind: "par", t: e.t, change: 0, tot: e.tot });
+      }
+    });
+    return lines;
+  }
+
+  function stats(p) {
+    var lines = logLines(p);
+    var st = { birdies: 0, eagles: 0, doubles: 0, bogeys: 0, wipes: 0, best: 0, lines: lines };
+    lines.forEach(function (l) {
+      if (l.kind === "birdie" || l.kind === "eagle") {
+        if (l.kind === "eagle") st.eagles += 1; else st.birdies += 1;
+        st.best = Math.max(st.best, l.change);
+        l.rolls.forEach(function (r) { if (isDouble(r)) st.doubles += 1; });
+      } else if (l.kind === "bogey") st.bogeys += 1;
+      else if (l.kind === "wipe") { st.bogeys += 1; st.wipes += 1; }
+    });
+    return st;
+  }
+
+  function ranked() {
+    var list = state.players.map(function (p, i) { return { p: p, colour: COLOURS[i % COLOURS.length], st: stats(p) }; });
+    list.sort(function (a, b) { return b.p.total - a.p.total || b.st.birdies - a.st.birdies; });
+    var rank = 0, prev = null;
+    list.forEach(function (row, i) {
+      if (prev === null || row.p.total !== prev) rank = i + 1;
+      row.rank = rank;
+      prev = row.p.total;
+    });
+    return list;
+  }
+
+  function swatch(colour) {
+    var s = el("span", "swatch");
+    s.style.background = colour;
+    s.setAttribute("aria-hidden", "true");
+    return s;
+  }
+
+  // A step chart of every player's running total through the round.
+  function drawChart(rows) {
+    var NS = "http://www.w3.org/2000/svg";
+    var W = 440, H = 200, L = 34, R = 10, T = 10, B = 26;
+    var times = [];
+    rows.forEach(function (row) { row.p.log.forEach(function (e) { times.push(e.t); }); });
+    if (!times.length) return null;
+    var t0 = Math.min(state.startedAt || Infinity, Math.min.apply(null, times));
+    var t1 = Math.max(state.endedAt || 0, Math.max.apply(null, times));
+    if (t1 <= t0) t1 = t0 + 60000;
+    var top = 0;
+    rows.forEach(function (row) { row.p.log.forEach(function (e) { top = Math.max(top, e.tot, e.from || 0); }); });
+    top = Math.max(10, Math.ceil(top / 10) * 10);
+    function x(t) { return L + (W - L - R) * (t - t0) / (t1 - t0); }
+    function y(v) { return T + (H - T - B) * (1 - v / top); }
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("class", "chart");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Running totals through the round");
+    function add(tag, attrs, text) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      if (text !== undefined) n.textContent = text;
+      svg.appendChild(n);
+      return n;
+    }
+    [0, top / 2, top].forEach(function (v) {
+      add("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "#e6e0d2", "stroke-width": 1 });
+      add("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#5d6b62" }, String(v));
+    });
+    add("text", { x: L, y: H - 6, "font-size": 11, fill: "#5d6b62" }, clock(t0));
+    add("text", { x: W - R, y: H - 6, "text-anchor": "end", "font-size": 11, fill: "#5d6b62" }, clock(t1));
+    rows.slice().reverse().forEach(function (row) {
+      var pts = [[x(t0), y(0)]], last = 0;
+      row.p.log.forEach(function (e) {
+        pts.push([x(e.t), y(last)]);
+        pts.push([x(e.t), y(e.tot)]);
+        last = e.tot;
+      });
+      pts.push([x(t1), y(last)]);
+      add("polyline", {
+        points: pts.map(function (q) { return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "),
+        fill: "none", stroke: row.colour, "stroke-width": 2.5, "stroke-linejoin": "round"
+      });
+    });
+    return svg;
+  }
+
+  /* ---------- The Clubhouse: saved players, round history, lifetime stats (paid) ---------- */
+
+  var PRO_KEY = "birdie-dice-pro";
+  var HISTORY_KEY = "birdie-dice-history";
+  var ROSTER_KEY = "birdie-dice-players";
+  var PRICE = "\u00a34.99";
+
+  function readJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* Storage full or blocked. */ }
+  }
+  function isPro() { var p = readJSON(PRO_KEY, null); return !!(p && p.unlocked); }
+  function nameKey(n) { return String(n || "").trim().toLowerCase(); }
+
+  // Every finished round goes into the history on this phone, paid or not, so a buyer sees their past straight away.
+  function recordGame() {
+    if (!state.players.length) return;
+    var played = state.players.some(function (p) { return (p.log && p.log.length) || p.total; });
+    if (!played) return;
+    if (!state.gameId) state.gameId = "g" + Date.now() + Math.floor(Math.random() * 1000);
+    var rec = {
+      id: state.gameId,
+      startedAt: state.startedAt || null,
+      endedAt: state.endedAt || Date.now(),
+      players: state.players.map(function (p) { return { name: p.name, total: p.total, log: p.log || [] }; })
+    };
+    var hist = readJSON(HISTORY_KEY, []);
+    if (!Array.isArray(hist)) hist = [];
+    var at = -1;
+    hist.forEach(function (g, i) { if (g.id === rec.id) at = i; });
+    if (at >= 0) hist[at] = rec; else hist.push(rec);
+    writeJSON(HISTORY_KEY, hist);
+  }
+
+  function rememberPlayers(names) {
+    var roster = readJSON(ROSTER_KEY, []);
+    if (!Array.isArray(roster)) roster = [];
+    names.forEach(function (n) {
+      if (!roster.some(function (r) { return nameKey(r) === nameKey(n); })) roster.push(n);
+    });
+    writeJSON(ROSTER_KEY, roster.slice(-60));
+  }
+
+  // Lifetime numbers from the history.
+  function lifetime() {
+    var hist = readJSON(HISTORY_KEY, []);
+    if (!Array.isArray(hist)) hist = [];
+    hist = hist.slice().sort(function (a, b) { return (a.endedAt || 0) - (b.endedAt || 0); });
+    var people = {};
+    var records = {};
+    function person(name) {
+      var k = nameKey(name);
+      if (!people[k]) people[k] = { key: k, name: name, rounds: 0, wins: 0, dots: 0, net: 0, birdies: 0, eagles: 0, doubles: 0, wipes: 0,
+        bestBirdie: 0, biggestWipe: 0, bestRound: 0, bestNet: null, worstNet: null, streak: 0, vs: {} };
+      people[k].name = name;
+      return people[k];
+    }
+    function bid(type, value, name, when, label) {
+      if (value === null || value === undefined || value <= 0) return;
+      if (!records[type] || value > records[type].value) records[type] = { value: value, name: name, when: when, label: label };
+    }
+    hist.forEach(function (g) {
+      var players = (g.players || []).filter(function (p) { return p && p.name; });
+      if (!players.length) return;
+      var sum = players.reduce(function (t, p) { return t + (p.total || 0); }, 0);
+      var n = players.length;
+      var top = Math.max.apply(null, players.map(function (p) { return p.total || 0; }));
+      var leaders = players.filter(function (p) { return (p.total || 0) === top; }).length;
+      players.forEach(function (p) {
+        var me = person(p.name);
+        var st = stats({ log: p.log || [] });
+        var net = n * (p.total || 0) - sum;
+        me.rounds += 1;
+        me.dots += p.total || 0;
+        me.birdies += st.birdies;
+        me.eagles += st.eagles;
+        me.doubles += st.doubles;
+        me.wipes += st.wipes;
+        me.bestBirdie = Math.max(me.bestBirdie, st.best);
+        me.bestRound = Math.max(me.bestRound, p.total || 0);
+        var biggestWipe = 0, longestRun = 0;
+        (p.log || []).forEach(function (e) { if (e.k === "w") biggestWipe = Math.max(biggestWipe, e.from || 0); });
+        st.lines.forEach(function (l) { if (l.kind === "birdie" || l.kind === "eagle") longestRun = Math.max(longestRun, l.rolls.filter(isDouble).length); });
+        me.biggestWipe = Math.max(me.biggestWipe, biggestWipe);
+        var won = n > 1 && (p.total || 0) === top && leaders === 1;
+        if (won) { me.wins += 1; me.streak += 1; } else if (n > 1) { me.streak = 0; }
+        if (n > 1) {
+          me.net += net;
+          me.bestNet = me.bestNet === null ? net : Math.max(me.bestNet, net);
+          me.worstNet = me.worstNet === null ? net : Math.min(me.worstNet, net);
+          players.forEach(function (o) {
+            if (o === p) return;
+            var k = nameKey(o.name);
+            var row = me.vs[k] || (me.vs[k] = { name: o.name, rounds: 0, net: 0, best: 0, worst: 0 });
+            var d = (p.total || 0) - (o.total || 0);
+            row.name = o.name;
+            row.rounds += 1;
+            row.net += d;
+            row.best = Math.max(row.best, d);
+            row.worst = Math.min(row.worst, d);
+          });
+          bid("bigWin", net, p.name, g.endedAt, "Biggest Final Countdown win");
+          bid("bigLoss", -net, p.name, g.endedAt, "Heaviest Final Countdown loss");
+        }
+        bid("bestRound", p.total || 0, p.name, g.endedAt, "Most dots in a round");
+        bid("bestBirdie", st.best, p.name, g.endedAt, "Best single birdie");
+        bid("longestRun", longestRun, p.name, g.endedAt, "Longest doubles run");
+        bid("biggestWipe", biggestWipe, p.name, g.endedAt, "Most damaging wipeout");
+        bid("mostBirdies", st.birdies, p.name, g.endedAt, "Most birdies in a round");
+      });
+    });
+    var list = Object.keys(people).map(function (k) { return people[k]; });
+    list.sort(function (a, b) { return b.net - a.net || b.dots - a.dots; });
+    list.forEach(function (me) {
+      var rivals = Object.keys(me.vs).map(function (k) { return me.vs[k]; });
+      me.rivals = rivals.sort(function (a, b) { return b.net - a.net; });
+      var worst = rivals.filter(function (r) { return r.net < 0; }).sort(function (a, b) { return a.net - b.net; })[0];
+      var best = rivals.filter(function (r) { return r.net > 0; }).sort(function (a, b) { return b.net - a.net; })[0];
+      me.nemesis = worst || null;
+      me.customer = best || null;
+    });
+    return { rounds: hist.length, since: hist.length ? (hist[0].startedAt || hist[0].endedAt) : null, people: list, records: records };
+  }
+
+  function shortDate(t) {
+    if (!t) return "";
+    try { return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }
+    catch (e) { return ""; }
+  }
+
+  /* ---------- Upgrade pop-up, payment and restore ---------- */
+
+  var upsell = document.getElementById("upsell");
+  var toastBox = document.getElementById("toast");
+  var restoreMsg = "";
+
+  function toast(text) {
+    toastBox.textContent = text;
+    toastBox.hidden = false;
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { toastBox.hidden = true; }, 4500);
+  }
+
+  function perksList() {
+    var ul = el("ul", "perks");
+    ["Save your players: tap a name instead of typing it",
+     "Every round kept on this phone",
+     "Lifetime tallies against each of your mates",
+     "Net birdies, eagles, doubles, wipeouts and best birdies, all counted",
+     "Your nemesis, your favourite customer and the Clubhouse records"].forEach(function (t) { ul.appendChild(el("li", "", t)); });
+    return ul;
+  }
+
+  var codeMsg = "";
+
+  function codeBox(where) {
+    var wrap = el("div");
+    wrap.appendChild(el("p", "code-label", "Have a friends' code?"));
+    var row = el("div", "code-box");
+    var input = el("input");
+    input.type = "text";
+    input.id = "code-" + where;
+    input.autocomplete = "off";
+    input.autocapitalize = "characters";
+    input.spellcheck = false;
+    input.maxLength = 30;
+    input.placeholder = "Enter your code";
+    input.setAttribute("aria-label", "Friends' code");
+    row.appendChild(input);
+    row.appendChild(button("", "Use code", { act: "use-code", where: where }));
+    wrap.appendChild(row);
+    wrap.appendChild(el("p", "code-msg", codeMsg));
+    return wrap;
+  }
+
+  function useCode(where, btn) {
+    var input = document.getElementById("code-" + where);
+    var code = (input && input.value || "").trim();
+    if (!code) { input && input.focus(); return; }
+    btn.disabled = true;
+    btn.textContent = "Checking\u2026";
+    fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code }) })
+      .then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok && d.url) { location.href = d.url; return; }
+        codeMsg = (d && d.error) || "That code did not work.";
+        btn.disabled = false; btn.textContent = "Use code";
+        var msg = btn.parentNode.parentNode.querySelector(".code-msg");
+        if (msg) msg.textContent = codeMsg;
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = "Use code";
+        var msg = btn.parentNode.parentNode.querySelector(".code-msg");
+        if (msg) msg.textContent = "Could not check the code right now.";
+      });
+  }
+
+  function paintMember() { document.body.classList.toggle("pro", isPro()); }
+
+  function showUpsell(when) {
+    if (isPro()) return;
+    var rounds = readJSON(HISTORY_KEY, []).length || 0;
+    upsell.textContent = "";
+    var box = el("div", "modal-box");
+    var title = el("h2", "", when === "end" ? "That round is in the books" : "Make every round count");
+    title.id = "upsell-title";
+    box.appendChild(title);
+    if (when === "end" && rounds) {
+      box.appendChild(el("p", "", "This phone has kept " + plural(rounds, "round", "rounds") + ". Open the Clubhouse to see who really owns who."));
+    } else {
+      box.appendChild(el("p", "", "Upgrade to the Birdie Dice Clubhouse and the bragging rights last longer than the drive home."));
+    }
+    box.appendChild(perksList());
+    box.appendChild(button("buy", "Buy now for " + PRICE, { act: "buy" }));
+    box.appendChild(el("p", "price-note", "One payment. No subscription. Works on this phone."));
+    codeMsg = "";
+    box.appendChild(codeBox("popup"));
+    box.appendChild(button("not-now", "Not now", { act: "close-upsell" }));
+    upsell.appendChild(box);
+    upsell.hidden = false;
+    var buy = box.querySelector(".buy");
+    if (buy) buy.focus();
+  }
+  function closeUpsell() { upsell.hidden = true; upsell.textContent = ""; }
+
+  function startCheckout(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = "Opening secure checkout\u2026"; }
+    fetch("/api/checkout", { method: "POST" }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.ok && d.url) { location.href = d.url; return; }
+      throw new Error("no url");
+    }).catch(function () {
+      if (btn) { btn.disabled = false; btn.textContent = "Buy now for " + PRICE; }
+      toast("Checkout is not available right now. Please try again in a moment.");
+    });
+  }
+
+  function unlock(email) {
+    writeJSON(PRO_KEY, { unlocked: true, email: email || "", at: Date.now() });
+    paintMember();
+  }
+
+  // Coming back from Stripe: confirm the payment, then unlock.
+  function checkReturn() {
+    var params;
+    try { params = new URLSearchParams(location.search); } catch (e) { return; }
+    var paid = params.get("paid");
+    var cancelled = params.get("cancelled");
+    if (!paid && !cancelled) return;
+    try { history.replaceState(null, "", location.pathname); } catch (e) { /* Leave the address as it is. */ }
+    if (cancelled) { toast("No payment taken. The Clubhouse is here whenever you want it."); return; }
+    if (!/^cs_(live|test)_[A-Za-z0-9]+$/.test(paid)) return;
+    fetch("/api/verify?session_id=" + encodeURIComponent(paid)).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.ok) {
+        unlock(d.email);
+        toast("Welcome to the Clubhouse. Thank you!");
+        draw();
+      } else {
+        toast("We could not confirm the payment yet. Open the Clubhouse and use Restore with your email.");
+      }
+    }).catch(function () {
+      toast("We could not confirm the payment yet. Open the Clubhouse and use Restore with your email.");
+    });
+  }
+
+  function restorePurchase(input, btn) {
+    var email = (input.value || "").trim();
+    btn.disabled = true;
+    fetch("/api/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email }) })
+      .then(function (r) { return r.json(); }).then(function (d) {
+        if (d && d.ok) { unlock(d.email); restoreMsg = ""; toast("Clubhouse restored on this phone."); drawClubhouse(); }
+        else { restoreMsg = (d && d.error) || "We could not find that purchase."; drawClubhouse(); }
+      }).catch(function () { restoreMsg = "Could not check right now. Try again later."; drawClubhouse(); });
+  }
+
+  /* ---------- The Clubhouse screen ---------- */
+
+  function statBox(grid, value, one, many) {
+    var d = el("div");
+    d.appendChild(el("b", "", String(value)));
+    d.appendChild(el("span", "", value === 1 ? one : (many || one)));
+    grid.appendChild(d);
+  }
+
+  function drawClubhouse() {
+    view.textContent = "";
+    var data = lifetime();
+    var footer = el("div", "summary-actions");
+
+    if (!isPro()) {
+      var pitch = el("section", "card summary");
+      pitch.appendChild(el("h2", "countdown-title", "The Clubhouse"));
+      pitch.appendChild(el("p", "count-intro", data.rounds
+        ? "This phone has already kept " + plural(data.rounds, "round", "rounds") + ". Unlock the Clubhouse to see the lifetime tallies."
+        : "Every round you finish is kept on this phone. Unlock the Clubhouse to see the lifetime tallies."));
+      pitch.appendChild(perksList());
+      pitch.appendChild(button("buy", "Buy now for " + PRICE, { act: "buy" }));
+      pitch.appendChild(el("p", "price-note", "One payment. No subscription. Works on this phone."));
+      pitch.appendChild(codeBox("club"));
+      view.appendChild(pitch);
+
+      var rest = el("section", "card summary restore");
+      rest.appendChild(el("h3", "", "Already bought it?"));
+      rest.appendChild(el("p", "tally", "Enter the email you paid with to unlock the Clubhouse on this phone."));
+      var input = el("input");
+      input.type = "email";
+      input.id = "restore-email";
+      input.autocomplete = "email";
+      input.placeholder = "you@example.com";
+      input.setAttribute("aria-label", "Email you paid with");
+      rest.appendChild(input);
+      rest.appendChild(button("ghost restore-btn", "Restore my purchase", { act: "restore" }));
+      rest.querySelector(".restore-btn").style.color = "var(--ink)";
+      rest.querySelector(".restore-btn").style.borderColor = "var(--sand-edge)";
+      rest.appendChild(el("p", "restore-msg", restoreMsg));
+      view.appendChild(rest);
+    } else if (!data.rounds) {
+      var empty = el("section", "card summary");
+      empty.appendChild(el("h2", "countdown-title", "The Clubhouse"));
+      empty.appendChild(el("p", "count-intro", "No rounds yet. Finish a game with End game and it lands here."));
+      view.appendChild(empty);
+    } else {
+      // Lifetime table
+      var head = el("section", "card summary");
+      head.appendChild(el("h2", "countdown-title", "The Clubhouse"));
+      head.appendChild(el("p", "count-intro", plural(data.rounds, "round", "rounds") + " since " + shortDate(data.since) + ". Lifetime Final Countdown, best first."));
+      var board = el("ol", "board");
+      data.people.forEach(function (me, i) {
+        var li = el("li", i === 0 ? "first" : "");
+        li.appendChild(el("span", "rank", String(i + 1)));
+        var who = el("div", "who");
+        who.appendChild(el("b", "", me.name));
+        who.appendChild(el("small", "", plural(me.rounds, "round", "rounds") + " \u00b7 " + plural(me.wins, "win", "wins") + " \u00b7 " + plural(me.dots, "dot", "dots")));
+        li.appendChild(who);
+        var pts = el("div", "pts", me.rounds && me.net !== 0 ? signed(me.net) : "0");
+        pts.appendChild(el("small", "", "NET"));
+        li.appendChild(pts);
+        board.appendChild(li);
+      });
+      head.appendChild(board);
+      view.appendChild(head);
+
+      // Records
+      var recCard = el("section", "card summary");
+      recCard.appendChild(el("h3", "", "Clubhouse records"));
+      var recs = el("ul", "records");
+      ["bestRound", "bestBirdie", "longestRun", "mostBirdies", "bigWin", "biggestWipe", "bigLoss"].forEach(function (k) {
+        var r = data.records[k];
+        if (!r) return;
+        var li = el("li");
+        var left = el("span", "", r.label);
+        left.appendChild(el("small", "", r.name + (r.when ? ", " + shortDate(r.when) : "")));
+        li.appendChild(left);
+        li.appendChild(el("b", "", k === "longestRun" ? String(r.value) : k === "mostBirdies" ? String(r.value) : plural(r.value, "dot", "dots")));
+        recs.appendChild(li);
+      });
+      recCard.appendChild(recs);
+      view.appendChild(recCard);
+
+      // One card per player
+      data.people.forEach(function (me) {
+        var card = el("section", "card summary");
+        var h = el("div", "log-head");
+        h.appendChild(el("h3", "", me.name));
+        h.appendChild(el("span", "net " + (me.net > 0 ? "up" : me.net < 0 ? "down" : "even"), me.net ? signed(me.net) : "Level"));
+        card.appendChild(h);
+        var grid = el("div", "statgrid");
+        statBox(grid, me.rounds, "round", "rounds");
+        statBox(grid, me.wins, "win", "wins");
+        statBox(grid, me.streak, "win streak");
+        statBox(grid, me.birdies, "net birdie", "net birdies");
+        statBox(grid, me.eagles, "net eagle", "net eagles");
+        statBox(grid, me.doubles, "double", "doubles");
+        statBox(grid, me.wipes, "wipeout", "wipeouts");
+        statBox(grid, me.bestBirdie, "best birdie");
+        statBox(grid, me.bestRound, "best round");
+        statBox(grid, me.biggestWipe, "biggest wipeout");
+        statBox(grid, me.rounds ? Math.round(me.dots / me.rounds) : 0, "dots per round");
+        statBox(grid, me.dots, "dot in all", "dots in all");
+        card.appendChild(grid);
+        var swings = [];
+        if (me.bestNet > 0) swings.push("Biggest win " + signed(me.bestNet) + ".");
+        if (me.worstNet < 0) swings.push("Heaviest loss " + signed(me.worstNet) + ".");
+        if (swings.length) card.appendChild(el("p", "tally", swings.join(" ")));
+        if (me.nemesis || me.customer) {
+          var rivals = el("p", "rivals");
+          if (me.nemesis) rivals.appendChild(el("span", "", "Nemesis: " + me.nemesis.name + " (" + signed(me.nemesis.net) + ")"));
+          if (me.customer) rivals.appendChild(el("span", "", "Favourite customer: " + me.customer.name + " (" + signed(me.customer.net) + ")"));
+          card.appendChild(rivals);
+        }
+        if (me.rivals.length) {
+          var table = el("table", "vs");
+          var body = el("tbody");
+          me.rivals.forEach(function (r) {
+            var tr = el("tr");
+            var who = el("td");
+            who.appendChild(document.createTextNode("vs " + r.name + " "));
+            who.appendChild(el("span", "detail", "(" + plural(r.rounds, "round", "rounds") + ")"));
+            tr.appendChild(who);
+            tr.appendChild(el("td", r.net > 0 ? "up" : r.net < 0 ? "down" : "", signed(r.net)));
+            body.appendChild(tr);
+          });
+          table.appendChild(body);
+          card.appendChild(table);
+        }
+        view.appendChild(card);
+      });
+    }
+
+    footer.appendChild(button("ghost", "Back", { act: "leave-clubhouse" }));
+    view.appendChild(footer);
+  }
+
+  /* ---------- Final count: every pair settles the gap in their dots ---------- */
+
+  function signed(n) { return n > 0 ? "+" + n : n < 0 ? "\u2212" + Math.abs(n) : "0"; }
+
+  function settlement(rows) {
+    var sum = rows.reduce(function (t, row) { return t + row.p.total; }, 0);
+    var n = rows.length;
+    rows.forEach(function (row) {
+      row.net = n * row.p.total - sum;
+      row.vs = rows.filter(function (o) { return o !== row; }).map(function (o) {
+        return { other: o, diff: row.p.total - o.p.total };
+      });
+    });
+    // Fewest hand-overs: the biggest debtor pays the biggest creditor, again and again.
+    var owe = rows.filter(function (r) { return r.net < 0; }).map(function (r) { return { row: r, left: -r.net }; });
+    var get = rows.filter(function (r) { return r.net > 0; }).map(function (r) { return { row: r, left: r.net }; });
+    var moves = [];
+    while (owe.length && get.length) {
+      owe.sort(function (a, b) { return b.left - a.left; });
+      get.sort(function (a, b) { return b.left - a.left; });
+      var amount = Math.min(owe[0].left, get[0].left);
+      moves.push({ from: owe[0].row, to: get[0].row, amount: amount });
+      owe[0].left -= amount;
+      get[0].left -= amount;
+      owe = owe.filter(function (x) { return x.left > 0; });
+      get = get.filter(function (x) { return x.left > 0; });
+    }
+    return moves;
+  }
+
+  // A short brass-style flourish, written for Birdie Dice and played by the phone. Plays only after a tap.
+  function fanfare() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      var now = ctx.currentTime + 0.05;
+      var master = ctx.createGain();
+      master.gain.value = 0.18;
+      master.connect(ctx.destination);
+      function note(freq, start, length, level) {
+        [1, 1.006].forEach(function (detune) {
+          var osc = ctx.createOscillator();
+          var filter = ctx.createBiquadFilter();
+          var amp = ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.value = freq * detune;
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(900, now + start);
+          filter.frequency.linearRampToValueAtTime(2600, now + start + 0.08);
+          amp.gain.setValueAtTime(0.0001, now + start);
+          amp.gain.exponentialRampToValueAtTime(level, now + start + 0.03);
+          amp.gain.setValueAtTime(level, now + start + length - 0.08);
+          amp.gain.exponentialRampToValueAtTime(0.0001, now + start + length);
+          osc.connect(filter); filter.connect(amp); amp.connect(master);
+          osc.start(now + start);
+          osc.stop(now + start + length + 0.05);
+        });
+      }
+      // Da-da-da-DAAA, then a full chord.
+      note(392.0, 0.00, 0.14, 0.5);   // G4
+      note(392.0, 0.17, 0.14, 0.5);   // G4
+      note(392.0, 0.34, 0.14, 0.5);   // G4
+      note(523.25, 0.51, 0.55, 0.6);  // C5
+      note(493.88, 1.10, 0.16, 0.5);  // B4
+      note(523.25, 1.28, 0.16, 0.5);  // C5
+      [523.25, 659.25, 783.99, 1046.5].forEach(function (f) { note(f, 1.46, 1.3, 0.35); }); // C major chord
+      setTimeout(function () { try { ctx.close(); } catch (e) {} }, 3500);
+    } catch (e) { /* No sound on this phone: the screen still works. */ }
+  }
+
+  function countdownText(rows, moves) {
+    var lines = ["Birdie Dice: The Final Countdown", dayLabel(state.startedAt || Date.now()), ""];
+    if (moves.length) {
+      lines.push("Settle up:");
+      moves.forEach(function (m) { lines.push(m.from.p.name + " gives " + m.to.p.name + " " + plural(m.amount, "dot", "dots")); });
+    } else {
+      lines.push("All square. Nobody owes anybody.");
+    }
+    lines.push("", "Final positions:");
+    rows.forEach(function (row) {
+      lines.push(row.rank + ". " + row.p.name + ": " + plural(row.p.total, "dot", "dots") + ", net " + (row.net ? signed(row.net).replace("\u2212", "-") : "0"));
+    });
+    lines.push("", "Play at birdie-dice.com");
+    return lines.join("\n");
+  }
+
+  var playFanfare = false;
+
+  function drawCount() {
+    view.textContent = "";
+    var rows = ranked();
+    var moves = settlement(rows);
+
+    var top = el("section", "card summary");
+    var title = el("h2", "countdown-title" + (playFanfare ? " flourish" : ""), "The Final Countdown");
+    top.appendChild(title);
+    top.appendChild(el("p", "count-intro", "Every pair of players settles the difference between their dots. Here is the quickest way to square up."));
+    if (!moves.length) {
+      top.appendChild(el("p", "square", "All square. Nobody owes anybody."));
+    } else {
+      var list = el("ul", "handovers");
+      moves.forEach(function (m) {
+        var li = el("li");
+        li.appendChild(el("span", "", m.from.p.name + " gives " + m.to.p.name));
+        li.appendChild(el("b", "", plural(m.amount, "dot", "dots")));
+        list.appendChild(li);
+      });
+      top.appendChild(list);
+    }
+    view.appendChild(top);
+
+    rows.forEach(function (row, i) {
+      var card = el("section", "card summary" + (playFanfare ? " reveal" : ""));
+      if (playFanfare) card.style.animationDelay = (0.9 + i * 0.25) + "s";
+      var head = el("div", "log-head");
+      var h = el("h3");
+      h.appendChild(swatch(row.colour));
+      h.appendChild(document.createTextNode(row.p.name));
+      head.appendChild(h);
+      head.appendChild(el("span", "net " + (row.net > 0 ? "up" : row.net < 0 ? "down" : "even"), row.net ? signed(row.net) : "Even"));
+      card.appendChild(head);
+      card.appendChild(el("p", "tally", plural(row.p.total, "dot", "dots") + " this round. " +
+        (row.net > 0 ? "Collects " + plural(row.net, "dot", "dots") + " in all." : row.net < 0 ? "Owes " + plural(-row.net, "dot", "dots") + " in all." : "Comes out level.")));
+      var table = el("table", "vs");
+      var body = el("tbody");
+      row.vs.forEach(function (v) {
+        var tr = el("tr");
+        var who = el("td");
+        who.appendChild(document.createTextNode("vs " + v.other.p.name + " "));
+        who.appendChild(el("span", "detail", "(" + plural(v.other.p.total, "dot", "dots") + ")"));
+        tr.appendChild(who);
+        tr.appendChild(el("td", v.diff > 0 ? "up" : v.diff < 0 ? "down" : "", signed(v.diff)));
+        body.appendChild(tr);
+      });
+      var tot = el("tr", "total");
+      tot.appendChild(el("td", "", "Net"));
+      tot.appendChild(el("td", row.net > 0 ? "up" : row.net < 0 ? "down" : "", signed(row.net)));
+      body.appendChild(tot);
+      table.appendChild(body);
+      card.appendChild(table);
+      view.appendChild(card);
+    });
+
+    var footer = el("div", "summary-actions");
+    footer.appendChild(button("end-game", "Share the Final Countdown", { act: "share-count" }));
+    footer.appendChild(el("p", "copied", copiedNote));
+    if (!navigator.share) {
+      // No share sheet (some desktop browsers): offer WhatsApp and email directly.
+      var text = countdownText(rows, moves);
+      var links = el("div", "share-links");
+      var wa = el("a", "", "WhatsApp");
+      wa.href = "https://wa.me/?text=" + encodeURIComponent(text);
+      wa.target = "_blank";
+      wa.rel = "noopener";
+      var mail = el("a", "", "Email");
+      mail.href = "mailto:?subject=" + encodeURIComponent("Birdie Dice: The Final Countdown") + "&body=" + encodeURIComponent(text);
+      links.appendChild(wa);
+      links.appendChild(mail);
+      footer.appendChild(links);
+    }
+    footer.appendChild(button("ghost", "Back to final scores", { act: "show-summary" }));
+    view.appendChild(footer);
+    playFanfare = false;
+  }
+
+  function resultsText(rows) {
+    var lines = ["Birdie Dice, " + dayLabel(state.startedAt || Date.now())];
+    rows.forEach(function (row) {
+      lines.push(row.rank + ". " + row.p.name + ": " + plural(row.p.total, "dot", "dots") +
+        " (" + plural(row.st.birdies, "birdie", "birdies") + ", " + plural(row.st.doubles, "double", "doubles") + ")");
+    });
+    lines.push("Play at birdie-dice.com");
+    return lines.join("\n");
+  }
+
+  function drawSummary() {
+    view.textContent = "";
+    var rows = ranked();
+
+    var board = el("section", "card summary");
+    board.appendChild(el("h2", "", "Final scores"));
+    if (state.startedAt) {
+      var when = dayLabel(state.startedAt) + ", " + clock(state.startedAt) + (state.endedAt ? " to " + clock(state.endedAt) : "");
+      board.appendChild(el("p", "when", when));
+    }
+    var list = el("ol", "board");
+    rows.forEach(function (row, i) {
+      var li = el("li", row.rank === 1 ? "first" : "");
+      li.appendChild(el("span", "rank", String(row.rank)));
+      var who = el("div", "who");
+      var name = el("b");
+      name.appendChild(swatch(row.colour));
+      name.appendChild(document.createTextNode(row.p.name));
+      who.appendChild(name);
+      who.appendChild(el("small", "", plural(row.st.birdies, "birdie", "birdies") + (row.st.eagles ? " · " + plural(row.st.eagles, "eagle", "eagles") : "") + " · " + plural(row.st.doubles, "double", "doubles") +
+        " · " + plural(row.st.wipes, "wipeout", "wipeouts") + (row.st.best ? " · best birdie +" + row.st.best : "")));
+      li.appendChild(who);
+      var pts = el("div", "pts", String(row.p.total));
+      pts.appendChild(el("small", "", "DOTS"));
+      li.appendChild(pts);
+      list.appendChild(li);
+    });
+    board.appendChild(list);
+    var chart = drawChart(rows);
+    if (chart) {
+      board.appendChild(chart);
+      board.appendChild(el("p", "chart-key", "Running totals through the round. Colours match the names above."));
+    }
+    view.appendChild(board);
+
+    // One card per player: every birdie, bogey and wipeout, with the running total.
+    rows.forEach(function (row) {
+      var p = row.p, st = row.st;
+      var card = el("section", "card summary");
+      var head = el("div", "log-head");
+      var h = el("h3");
+      h.appendChild(swatch(row.colour));
+      h.appendChild(document.createTextNode(p.name));
+      head.appendChild(h);
+      head.appendChild(el("b", "", plural(p.total, "dot", "dots")));
+      card.appendChild(head);
+      card.appendChild(el("p", "tally", plural(st.birdies, "birdie", "birdies") + (st.eagles ? ", " + plural(st.eagles, "eagle", "eagles") : "") + ", " + plural(st.bogeys, "bogey", "bogeys") +
+        ", " + plural(st.wipes, "wipeout", "wipeouts")));
+      if (p.again) card.appendChild(el("p", "owed", "Still owed a roll after doubles."));
+      if (!st.lines.length) {
+        card.appendChild(el("p", "empty-log", p.total ? "No taps logged for this game." : "Nothing scored this round."));
+      } else {
+        var table = el("table", "log");
+        var thead = el("thead");
+        var hr = el("tr");
+        ["Time", "Hole result", "Dots", "Total"].forEach(function (label, i) {
+          var th = el("th", i >= 2 ? "num" : "", label);
+          th.scope = "col";
+          hr.appendChild(th);
+        });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        var tbody = el("tbody");
+        st.lines.forEach(function (l) {
+          var tr = el("tr", l.kind === "wipe" ? "wipe" : "");
+          tr.appendChild(el("td", "", clock(l.t)));
+          var what = el("td");
+          if (l.kind === "birdie" || l.kind === "eagle") {
+            var dbl = l.rolls.filter(isDouble).length;
+            var word = l.kind === "eagle" ? "Eagle" : "Birdie";
+            what.appendChild(document.createTextNode(dbl ? word + " with " + plural(dbl, "double", "doubles") : word));
+            what.appendChild(el("span", "detail", l.rolls.map(function (r) { return r[0] + " + " + r[1]; }).join(", ")));
+          } else if (l.kind === "bogey") {
+            what.textContent = "Bogey";
+            what.appendChild(el("span", "detail", "Another before a birdie or eagle is a wipeout"));
+          } else if (l.kind === "wipe") {
+            what.textContent = "Wipeout";
+            what.appendChild(el("span", "detail", "Second bogey before a birdie or eagle: total back to zero"));
+          } else {
+            what.textContent = "Par";
+            what.appendChild(el("span", "detail", "Bogey cleared"));
+          }
+          tr.appendChild(what);
+          tr.appendChild(el("td", "num " + (l.change > 0 ? "plus" : l.change < 0 ? "minus" : ""),
+            l.change > 0 ? "+" + l.change : l.change < 0 ? "\u2212" + Math.abs(l.change) : "0"));
+          tr.appendChild(el("td", "num run", String(l.tot)));
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        card.appendChild(table);
+      }
+      view.appendChild(card);
+    });
+
+    var footer = el("div", "summary-actions");
+    if (confirmingNewRound) {
+      var box = el("div", "confirm");
+      box.appendChild(el("p", "", "Clear these scores and start a new round?"));
+      var row2 = el("div");
+      row2.appendChild(button("ghost", "Keep these", { act: "cancel-new" }));
+      row2.appendChild(button("ghost danger", "Clear scores", { act: "confirm-new" }));
+      box.appendChild(row2);
+      footer.appendChild(box);
+    } else {
+      if (state.players.length > 1) footer.appendChild(button("end-game", "The Final Countdown", { act: "show-count" }));
+      footer.appendChild(button(state.players.length > 1 ? "ghost" : "end-game", "Share results", { act: "share" }));
+      footer.appendChild(el("p", "copied", copiedNote));
+      footer.appendChild(button("club-link", "The Clubhouse", { act: "clubhouse" }));
+      footer.appendChild(button("ghost", "Back to the game", { act: "resume" }));
+      footer.appendChild(button("ghost", "Start new round", { act: "ask-new" }));
+    }
+    view.appendChild(footer);
+  }
+
+  var INSTALL_KEY = "birdie-dice-install-tip";
+  var installEvent = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvent = e; if (state.screen === "setup") drawSetup(); });
+  function isInstalled() {
+    try { return !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); } catch (e) { return false; }
+  }
+  function installCard() {
+    if (isInstalled() || readJSON(INSTALL_KEY, null)) return null;
+    var card = el("section", "card install");
+    card.appendChild(el("h2", "", "Put Birdie Dice on your Home Screen"));
+    var ua = navigator.userAgent || "";
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (installEvent) {
+      card.appendChild(el("p", "rule", "One tap and it sits with your other apps, and it works with no signal on the course."));
+    } else {
+      var steps = el("ol");
+      (ios
+        ? ["Tap the Share button at the bottom of Safari (the square with an arrow).", "Scroll down and tap Add to Home Screen.", "Tap Add."]
+        : ["Open your browser menu (the three dots).", "Tap Add to Home screen or Install app.", "Tap Add or Install."]
+      ).forEach(function (t) { steps.appendChild(el("li", "", t)); });
+      card.appendChild(steps);
+    }
+    var row = el("div", "row");
+    if (installEvent) row.appendChild(button("go", "Install", { act: "install" }));
+    row.appendChild(button("later", installEvent ? "Not now" : "Got it", { act: "install-dismiss" }));
+    card.appendChild(row);
+    return card;
+  }
+
+  function drawSetup(message) {
+    view.textContent = "";
+    var tip = installCard();
+    if (tip) view.appendChild(tip);
+    var form = el("form", "card setup");
+    form.id = "setup-form";
+    form.noValidate = true;
+    form.appendChild(el("h2", "", "Who's playing?"));
+    form.appendChild(el("p", "rule", "Every score is net, after handicap strokes. A net birdie rolls the dice and adds the score to your total. A net eagle earns two rolls. Doubles roll again. A net bogey puts you on a warning, and a second net bogey before your next birdie or eagle is a wipeout: your total goes back to zero. Pars change nothing."));
+    var rulesLink = el("a", "rules-link", "Read the full rules");
+    rulesLink.href = "/rules.html";
+    form.appendChild(rulesLink);
+
+    var fields = el("div", "fields");
+    state.names.forEach(function (name, i) {
+      var field = el("div", "field");
+      var label = el("label", "", "Player " + (i + 1));
+      label.htmlFor = "name-" + i;
+      field.appendChild(label);
+      var row = el("div", "field-row");
+      var input = el("input");
+      input.id = "name-" + i;
+      input.type = "text";
+      input.maxLength = 24;
+      input.autocomplete = "off";
+      input.autocapitalize = "words";
+      input.value = name;
+      input.dataset.index = i;
+      row.appendChild(input);
+      if (state.names.length > 1) {
+        var remove = button("quiet remove", "×", { act: "remove-name", index: i });
+        remove.setAttribute("aria-label", "Remove player " + (i + 1));
+        row.appendChild(remove);
+      }
+      field.appendChild(row);
+      fields.appendChild(field);
+    });
+    form.appendChild(fields);
+
+    if (isPro()) {
+      var roster = readJSON(ROSTER_KEY, []);
+      if (Array.isArray(roster) && roster.length) {
+        form.appendChild(el("p", "roster-label", "Your players"));
+        var chips = el("div", "roster");
+        var used = state.names.map(nameKey);
+        roster.slice().sort(function (a, b) { return a.localeCompare(b); }).forEach(function (n) {
+          var chip = button("", n, { act: "pick-player", name: n }, used.indexOf(nameKey(n)) >= 0);
+          chips.appendChild(chip);
+        });
+        form.appendChild(chips);
+      }
+    }
+
+    if (message) {
+      var error = el("p", "error", message);
+      error.setAttribute("role", "alert");
+      form.appendChild(error);
+    }
+
+    var actionsBox = el("div", "setup-actions");
+    if (state.names.length < 12) actionsBox.appendChild(button("quiet", "Add player", { act: "add-name" }));
+    var start = el("button", "call birdie start", "Start game");
+    start.type = "submit";
+    actionsBox.appendChild(start);
+    form.appendChild(actionsBox);
+    view.appendChild(form);
+    var below = el("div", "summary-actions");
+    below.appendChild(button("club-link", "The Clubhouse", { act: "clubhouse" }));
+    view.appendChild(below);
+  }
+
+  function draw() {
+    if (state.screen === "clubhouse") drawClubhouse();
+    else if (state.screen === "count" && state.players.length > 1) drawCount();
+    else if ((state.screen === "summary" || state.screen === "count") && state.players.length) drawSummary();
+    else if (state.screen === "game" && state.players.length) drawGame();
+    else drawSetup();
+  }
+
+  /* ---------- Rolling the dice on screen ---------- */
+
+  var roller = document.getElementById("roller");
+  var rollerName = document.getElementById("roller-name");
+  var rollerSub = document.getElementById("roller-sub");
+  var rollerResult = document.getElementById("roller-result");
+  var rollerActions = document.getElementById("roller-actions");
+  var slots = roller.querySelectorAll(".cube-wrap");
+  var cubes = roller.querySelectorAll(".cube");
+  var rollerTimer = null;
+  var landTimer = null;
+  var rollerFor = null;
+
+  // Cube rotation that brings each value's face to the front.
+  var FACE_TO_FRONT = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
+  var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+  (function buildCubes() {
+    for (var c = 0; c < cubes.length; c++) {
+      ["cx", "cy", "cz"].forEach(function (k) { cubes[c].appendChild(el("div", "core " + k)); });
+      for (var v = 1; v <= 6; v++) {
+        var face = el("div", "face f" + v);
+        for (var cell = 0; cell < 9; cell++) {
+          face.appendChild(el("span", PIPS[v].indexOf(cell) >= 0 ? "pip" : "gap"));
+        }
+        cubes[c].appendChild(face);
+      }
+    }
+  })();
+
+  function spinsBetween(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+
+  function openRoller(p) {
+    stopFireworks();
+    clearTimeout(rollerTimer);
+    rollerFor = p.id;
+    roller.hidden = false;
+    roller.classList.remove("is-double", "has-landed");
+    document.body.classList.add("roller-open");
+    rollerName.textContent = p.name;
+    rollerSub.textContent = p.rolls.length > 1 ? "Roll " + p.rolls.length : (p.eagle ? "Eagle!" : "Birdie!");
+    rollerResult.textContent = "";
+    rollerActions.textContent = "";
+    var last = p.rolls[p.rolls.length - 1];
+    for (var i = 0; i < 2; i++) {
+      var target = FACE_TO_FRONT[last[i]];
+      var cube = cubes[i];
+      cube.style.transition = "none";
+      cube.style.transform = "rotateX(" + Math.floor(Math.random() * 360) + "deg) rotateY(" + Math.floor(Math.random() * 360) + "deg)";
+      void cube.offsetWidth;
+      cube.style.transition = "";
+      cube.style.transform = "rotateX(" + (target[0] + 360 * spinsBetween(3, 5)) + "deg) rotateY(" + (target[1] + 360 * spinsBetween(2, 4)) + "deg)";
+      slots[i].classList.remove("toss");
+      void slots[i].offsetWidth;
+      slots[i].classList.add("toss");
+    }
+  }
+
+  function landRoller(p) {
+    if (rollerFor !== p.id || roller.hidden) return;
+    var last = p.rolls[p.rolls.length - 1];
+    var sum = last[0] + last[1];
+    roller.classList.add("has-landed");
+    rollerResult.textContent = "";
+    if (isDouble(last)) {
+      roller.classList.add("is-double");
+      rollerResult.appendChild(el("p", "double-text", "Doubles!"));
+      rollerResult.appendChild(el("p", "good-luck", "Congrats! You can roll again. Good luck!"));
+      launchFireworks();
+    } else if (p.again) {
+      rollerResult.appendChild(el("p", "double-text", "Eagle!"));
+      rollerResult.appendChild(el("p", "good-luck", "An eagle earns a second roll. Good luck!"));
+    }
+    rollerResult.appendChild(el("p", "roller-sum", "+" + sum + " dots"));
+    var line = p.rolls.length > 1 ? (p.eagle ? "This eagle +" : "This birdie +") + sumRolls(p.rolls) + " · Total " + p.total : "Total " + p.total;
+    rollerResult.appendChild(el("p", "roller-total", line));
+
+    rollerActions.textContent = "";
+    if (p.again) {
+      var again = button("call again", isDouble(last) ? "Roll Again" : "Second roll", { act: "again", id: p.id });
+      rollerActions.appendChild(again);
+      rollerActions.appendChild(button("ghost", "Back to scores", { act: "close-roll" }));
+      try { again.focus({ preventScroll: true }); } catch (e) {}
+    } else {
+      rollerActions.appendChild(button("ghost", "Back to scores", { act: "close-roll" }));
+      rollerTimer = setTimeout(closeRoller, 2600);
+    }
+  }
+
+  /* ---------- Fireworks for doubles ---------- */
+
+  var fwCanvas = document.getElementById("fireworks");
+  var fwCtx = fwCanvas.getContext ? fwCanvas.getContext("2d") : null;
+  var fwParts = [], fwRockets = [], fwFlashes = [], fwFrame = null;
+  var fwUntil = 0, fwNext = 0, fwFinale = false, fwW = 0, fwH = 0;
+  var FW_COLORS = ["#ffd23f", "#ff4d4d", "#4dff88", "#3fc4ff", "#ffffff", "#ff5ce1", "#ff9f1c", "#b388ff"];
+  var SHOW_MS = 5200;
+
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+  function fwSize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fwW = roller.clientWidth || innerWidth;
+    fwH = roller.clientHeight || innerHeight;
+    fwCanvas.width = Math.round(fwW * dpr);
+    fwCanvas.height = Math.round(fwH * dpr);
+    fwCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function fwRocket(x) {
+    fwRockets.push({
+      x: x !== undefined ? x : fwW * (0.1 + Math.random() * 0.8), y: fwH + 10,
+      vx: (Math.random() - 0.5) * 2,
+      vy: -(fwH * 0.018 + Math.random() * fwH * 0.007),
+      burstAt: fwH * (0.08 + Math.random() * 0.42),
+      color: pick(FW_COLORS)
+    });
+  }
+
+  function spark(x, y, angle, speed, color, opts) {
+    fwParts.push({
+      x: x, y: y, px: x, py: y,
+      vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      life: 1, decay: opts.decay, gravity: opts.gravity, drag: opts.drag,
+      size: opts.size, color: color, twinkle: opts.twinkle
+    });
+  }
+
+  // Bigger screens get bigger bursts.
+  function fwBurst(x, y, color, scale) {
+    scale = (scale || 1) * Math.max(0.8, Math.min(fwW, 700) / 390);
+    var kind = Math.random();
+    var second = pick(FW_COLORS);
+    var i, n, a;
+    fwFlashes.push({ x: x, y: y, r: 230 * scale, color: color, life: 1 });
+
+    if (kind < 0.22) {
+      // Gold willow: heavy, slow, long trails that droop down the screen.
+      n = 150;
+      for (i = 0; i < n; i++) {
+        a = Math.random() * Math.PI * 2;
+        spark(x, y, a, (2 + Math.random() * 4.5) * scale, i % 5 ? "#ffcf4a" : "#fff2b0",
+          { decay: 0.006 + Math.random() * 0.004, gravity: 0.075, drag: 0.968, size: 3.4, twinkle: true });
+      }
+    } else if (kind < 0.42) {
+      // Double ring.
+      n = 90;
+      for (i = 0; i < n; i++) {
+        a = (Math.PI * 2 * i) / n;
+        spark(x, y, a, 7.5 * scale, color, { decay: 0.012, gravity: 0.04, drag: 0.965, size: 4.2 });
+        spark(x, y, a + 0.03, 4.2 * scale, second, { decay: 0.014, gravity: 0.04, drag: 0.965, size: 3.6 });
+      }
+    } else {
+      // Big peony: a full sphere of colour with a bright white core.
+      n = 170;
+      for (i = 0; i < n; i++) {
+        a = Math.random() * Math.PI * 2;
+        var sp = (3 + Math.pow(Math.random(), 0.5) * 6) * scale;
+        spark(x, y, a, sp, i % 3 ? color : second,
+          { decay: 0.009 + Math.random() * 0.008, gravity: 0.05, drag: 0.966, size: 4.4, twinkle: Math.random() < 0.3 });
+      }
+      for (i = 0; i < 30; i++) {
+        spark(x, y, Math.random() * Math.PI * 2, Math.random() * 2.5 * scale, "#ffffff",
+          { decay: 0.03, gravity: 0.02, drag: 0.95, size: 5 });
+      }
+    }
+  }
+
+  function dot(x, y, r, color, alpha) {
+    fwCtx.globalAlpha = alpha;
+    fwCtx.fillStyle = color;
+    fwCtx.beginPath(); fwCtx.arc(x, y, r, 0, 6.2832); fwCtx.fill();
+  }
+
+  function fwTick(now) {
+    if (now < fwUntil && now >= fwNext) {
+      fwRocket();
+      if (Math.random() < 0.6) fwRocket();
+      fwNext = now + 170 + Math.random() * 220;
+    }
+    // Grand finale: a wall of bursts just before the show ends.
+    if (!fwFinale && now >= fwUntil - 900) {
+      fwFinale = true;
+      for (var f = 0; f < 6; f++) fwBurst(fwW * (0.12 + f * 0.152), fwH * (0.15 + Math.random() * 0.35), pick(FW_COLORS), 1.15);
+    }
+
+    // Fade the last frame to leave glowing trails.
+    fwCtx.globalCompositeOperation = "destination-out";
+    fwCtx.globalAlpha = 1;
+    fwCtx.fillStyle = "rgba(0, 0, 0, 0.2)";
+    fwCtx.fillRect(0, 0, fwW, fwH);
+    fwCtx.globalCompositeOperation = "lighter";
+    fwCtx.lineCap = "round";
+
+    // Flash of light where each shell bursts.
+    for (var k = fwFlashes.length - 1; k >= 0; k--) {
+      var fl = fwFlashes[k];
+      var g = fwCtx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.r);
+      g.addColorStop(0, fl.color);
+      g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      fwCtx.globalAlpha = fl.life * 0.55;
+      fwCtx.fillStyle = g;
+      fwCtx.fillRect(fl.x - fl.r, fl.y - fl.r, fl.r * 2, fl.r * 2);
+      fl.life -= 0.12;
+      if (fl.life <= 0) fwFlashes.splice(k, 1);
+    }
+
+    for (var i = fwRockets.length - 1; i >= 0; i--) {
+      var r = fwRockets[i];
+      var ox = r.x, oy = r.y;
+      r.x += r.vx; r.y += r.vy; r.vy += 0.13;
+      fwCtx.globalAlpha = 1;
+      fwCtx.strokeStyle = "#fff4d6"; fwCtx.lineWidth = 4;
+      fwCtx.beginPath(); fwCtx.moveTo(ox, oy); fwCtx.lineTo(r.x, r.y); fwCtx.stroke();
+      dot(r.x, r.y, 6, r.color, 0.18);
+      if (Math.random() < 0.6) {
+        spark(r.x, r.y, Math.PI / 2 + (Math.random() - 0.5), Math.random() * 1.5, "#ffcf7a",
+          { decay: 0.05, gravity: 0.05, drag: 0.95, size: 2 });
+      }
+      if (r.y <= r.burstAt || r.vy >= 0) { fwBurst(r.x, r.y, r.color); fwRockets.splice(i, 1); }
+    }
+
+    for (var j = fwParts.length - 1; j >= 0; j--) {
+      var q = fwParts[j];
+      q.px = q.x; q.py = q.y;
+      q.vx *= q.drag; q.vy = q.vy * q.drag + q.gravity;
+      q.x += q.vx; q.y += q.vy;
+      q.life -= q.decay;
+      if (q.life <= 0) { fwParts.splice(j, 1); continue; }
+      var a = Math.min(1, q.life * 1.6);
+      if (q.twinkle && Math.random() < 0.35) a *= 0.25;
+      var w = q.size * (0.45 + q.life * 0.55);
+      fwCtx.globalAlpha = a;
+      fwCtx.strokeStyle = q.color; fwCtx.lineWidth = w;
+      fwCtx.beginPath(); fwCtx.moveTo(q.px, q.py); fwCtx.lineTo(q.x, q.y); fwCtx.stroke();
+      dot(q.x, q.y, w * 2.2, q.color, a * 0.22);   // soft glow
+      dot(q.x, q.y, w * 0.55, "#ffffff", a * 0.9); // hot centre
+    }
+    fwCtx.globalAlpha = 1;
+
+    if (now < fwUntil || fwRockets.length || fwParts.length || fwFlashes.length) {
+      fwFrame = requestAnimationFrame(fwTick);
+    } else {
+      stopFireworks(true);
+    }
+  }
+
+  function launchFireworks() {
+    if (!fwCtx) return;
+    roller.classList.add("night");
+    fwCanvas.hidden = false;
+    fwSize();
+    var now = performance.now();
+    fwUntil = now + SHOW_MS;
+    fwNext = now + 250;
+    fwFinale = false;
+    // An instant triple burst around the dice, then rockets keep coming.
+    fwBurst(fwW * 0.5, fwH * 0.3, "#ffd23f", 1.3);
+    fwBurst(fwW * 0.2, fwH * 0.2, pick(FW_COLORS), 0.9);
+    fwBurst(fwW * 0.8, fwH * 0.22, pick(FW_COLORS), 0.9);
+    for (var k = 0; k < 3; k++) fwRocket(fwW * (0.2 + k * 0.3));
+    if (!fwFrame) fwFrame = requestAnimationFrame(fwTick);
+  }
+
+  // keepNight: the show ended by itself, so the night sky stays while the player decides.
+  function stopFireworks(keepNight) {
+    if (fwFrame) cancelAnimationFrame(fwFrame);
+    fwFrame = null; fwParts = []; fwRockets = []; fwFlashes = []; fwUntil = 0;
+    if (fwCtx) { fwCtx.setTransform(1, 0, 0, 1, 0, 0); fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height); }
+    fwCanvas.hidden = true;
+    if (!keepNight) roller.classList.remove("night");
+  }
+  window.addEventListener("resize", function () { if (!fwCanvas.hidden) fwSize(); });
+
+  function closeRoller() {
+    stopFireworks();
+    clearTimeout(rollerTimer);
+    roller.hidden = true;
+    rollerFor = null;
+    document.body.classList.remove("roller-open");
+  }
+
+  function showRoll(p) {
+    rolling[p.id] = true;
+    refreshCard(p);
+    openRoller(p);
+    clearTimeout(landTimer);
+    landTimer = setTimeout(function () {
+      delete rolling[p.id];
+      landed[p.id] = true;
+      refreshCard(p);
+      landRoller(p);
+      try { if (navigator.vibrate) navigator.vibrate(p.again ? [60, 60, 160] : 50); } catch (e) {}
+      setTimeout(function () { delete landed[p.id]; }, 600);
+    }, ROLL_MS);
+  }
+
+  // Tapping the green around the dice closes the roll once the dice have landed.
+  roller.addEventListener("click", function (event) {
+    if (event.target === roller && rollerFor && !rolling[rollerFor]) closeRoller();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && !roller.hidden && rollerFor && !rolling[rollerFor]) closeRoller();
+  });
+
+  /* ---------- Taps ---------- */
+
+  document.addEventListener("click", function (event) {
+    var b = event.target.closest && event.target.closest("button[data-act]");
+    if (!b || b.disabled) return;
+    var act = b.dataset.act;
+
+    if (actions[act]) {
+      var p = state.players.filter(function (x) { return x.id === b.dataset.id; })[0];
+      if (!p || rolling[p.id]) return;
+      var rolled = actions[act](p);
+      save();
+      if (rolled === true) showRoll(p);
+      else refreshCard(p);
+    } else if (act === "close-roll") {
+      closeRoller();
+    } else if (act === "ask-new") {
+      confirmingNewRound = true;
+      draw();
+    } else if (act === "cancel-new") {
+      confirmingNewRound = false;
+      draw();
+    } else if (act === "end-game") {
+      if (Object.keys(rolling).some(function (id) { return rolling[id]; })) return;
+      state.screen = "summary";
+      state.endedAt = Date.now();
+      copiedNote = "";
+      recordGame();
+      save();
+      drawSummary();
+      window.scrollTo(0, 0);
+      showUpsell("end");
+    } else if (act === "buy") {
+      startCheckout(b);
+    } else if (act === "use-code") {
+      useCode(b.dataset.where, b);
+    } else if (act === "install") {
+      if (installEvent) {
+        installEvent.prompt();
+        installEvent.userChoice.then(function () { installEvent = null; writeJSON(INSTALL_KEY, { at: Date.now() }); drawSetup(); }).catch(function () {});
+      }
+    } else if (act === "install-dismiss") {
+      writeJSON(INSTALL_KEY, { at: Date.now() });
+      drawSetup();
+    } else if (act === "close-upsell") {
+      closeUpsell();
+    } else if (act === "clubhouse") {
+      if (state.screen !== "clubhouse") state.prevScreen = state.screen;
+      state.screen = "clubhouse";
+      restoreMsg = "";
+      save();
+      drawClubhouse();
+      window.scrollTo(0, 0);
+    } else if (act === "leave-clubhouse") {
+      state.screen = state.prevScreen && state.prevScreen !== "clubhouse" ? state.prevScreen : (state.players.length ? "game" : "setup");
+      save();
+      draw();
+      window.scrollTo(0, 0);
+    } else if (act === "restore") {
+      restorePurchase(document.getElementById("restore-email"), b);
+    } else if (act === "pick-player") {
+      var empty = state.names.indexOf("");
+      if (empty < 0) {
+        if (state.names.length >= 12) return;
+        state.names.push("");
+        empty = state.names.length - 1;
+      }
+      state.names[empty] = b.dataset.name;
+      save();
+      drawSetup();
+    } else if (act === "show-count") {
+      state.screen = "count";
+      save();
+      copiedNote = "";
+      playFanfare = true;
+      fanfare();
+      drawCount();
+      window.scrollTo(0, 0);
+    } else if (act === "share-count") {
+      var rowsNow = ranked();
+      var shareText = countdownText(rowsNow, settlement(rowsNow));
+      var noted = function (note) { copiedNote = note; drawCount(); };
+      if (navigator.share) {
+        navigator.share({ title: "Birdie Dice: The Final Countdown", text: shareText }).catch(function () { /* Closed the share sheet. */ });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareText).then(function () { noted("Copied. Paste it into your group chat, or use the links below."); },
+          function () { noted("Use the WhatsApp or Email link below."); });
+      } else {
+        noted("Use the WhatsApp or Email link below.");
+      }
+    } else if (act === "show-summary") {
+      state.screen = "summary";
+      save();
+      drawSummary();
+      window.scrollTo(0, 0);
+    } else if (act === "resume") {
+      state.screen = "game";
+      state.endedAt = null;
+      save();
+      drawGame();
+      window.scrollTo(0, 0);
+    } else if (act === "share") {
+      var text = resultsText(ranked());
+      var done = function (note) { copiedNote = note; drawSummary(); };
+      if (navigator.share) {
+        navigator.share({ title: "Birdie Dice results", text: text }).catch(function () { /* Closed the share sheet. */ });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done("Results copied. Paste them into your group chat."); },
+          function () { done("Could not copy the results on this phone."); });
+      } else {
+        done("Sharing is not available on this phone.");
+      }
+    } else if (act === "confirm-new") {
+      if (!state.endedAt) { state.endedAt = Date.now(); recordGame(); }
+      state.gameId = null;
+      confirmingNewRound = false;
+      rolling = {};
+      landed = {};
+      closeRoller();
+      state.names = ["", ""];
+      state.players = [];
+      state.screen = "setup";
+      state.startedAt = null;
+      state.endedAt = null;
+      save();
+      drawSetup();
+      window.scrollTo(0, 0);
+    } else if (act === "add-name") {
+      state.names.push("");
+      save();
+      drawSetup();
+      document.getElementById("name-" + (state.names.length - 1)).focus();
+    } else if (act === "remove-name") {
+      state.names.splice(Number(b.dataset.index), 1);
+      save();
+      drawSetup();
+    }
+  });
+
+  document.addEventListener("input", function (event) {
+    if (event.target.dataset && event.target.dataset.index !== undefined) {
+      state.names[Number(event.target.dataset.index)] = event.target.value;
+      save();
+      var staleError = view.querySelector(".error");
+      if (staleError) staleError.remove();
+    }
+  });
+
+  document.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var names = state.names.map(function (n) { return n.trim(); }).filter(Boolean);
+    if (!names.length) {
+      drawSetup("Add at least one player to start.");
+      return;
+    }
+    state.players = names.map(function (name, i) {
+      return { id: "p" + i, name: name, total: 0, streak: 0, rolls: [], wipedFrom: null, again: false, past: [], future: [], log: [], logFuture: [] };
+    });
+    state.screen = "game";
+    state.startedAt = Date.now();
+    state.endedAt = null;
+    state.gameId = "g" + Date.now() + Math.floor(Math.random() * 1000);
+    rememberPlayers(names);
+    save();
+    drawGame();
+    window.scrollTo(0, 0);
+    showUpsell("start");
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && event.target && event.target.id && event.target.id.indexOf("code-") === 0) {
+      event.preventDefault();
+      var go = event.target.parentNode.querySelector("button[data-act=use-code]");
+      if (go) useCode(go.dataset.where, go);
+      return;
+    }
+    if (event.key === "Escape" && !upsell.hidden) closeUpsell();
+  });
+
+  /* ---------- Staying in step with the phone ---------- */
+
+  window.addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") save();
+  });
+
+  // If the same game is open in a second tab, keep this one up to date.
+  window.addEventListener("storage", function (event) {
+    if (event.key === KEY) { load(); rolling = {}; landed = {}; closeRoller(); draw(); }
+  });
+
+  load();
+  importFromLink();
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch (e) { /* Optional: the game still saves without it. */ }
+  save();
+  paintMember();
+  draw();
+  checkReturn();
+
+  // Keep a copy on the phone so the game opens with no signal on the course.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("/sw.js").catch(function () { /* The game still works online. */ });
+  }
+})();
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+
+</body>
+</html>

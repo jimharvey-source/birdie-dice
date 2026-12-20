@@ -34,7 +34,9 @@ async function stripe(method, path, params) {
 }
 
 function isOurPaidSession(s) {
-  return s && s.payment_status === "paid" && s.metadata && s.metadata.product_line === "birdie-dice";
+  // A friends' code makes the order free: Stripe then reports "no_payment_required".
+  return !!(s && s.status === "complete" && (s.payment_status === "paid" || s.payment_status === "no_payment_required") &&
+    s.metadata && s.metadata.product_line === "birdie-dice");
 }
 
 module.exports = { stripe, isOurPaidSession };
