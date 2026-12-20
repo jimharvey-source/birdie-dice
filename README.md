@@ -30,6 +30,13 @@ Bryant's handover spec (`../Birdie-Dice-handover.md`) describes the game and sti
 
 Saved games still use the key `birdie-dice-v1`, so nothing about saving has changed.
 
+## v2 (20 Dec 2026): end of game summary and Jim's bogey rule
+
+- **Rule change (Jim, 20 Dec):** a bogey stays live until a birdie. Two net bogeys without a birdie in between wipe the total, even with pars in between. The Par button is gone, because a par no longer changes anything. The setup rules and the bogey warning say so.
+- **End game** button under the cards opens a summary: a leaderboard (birdies, doubles, wipes, best birdie), a chart of running totals through the round, and a card per player logging every birdie (with its rolls), bogey and wipe, with the time and the running total.
+- **Share results** opens the phone's share sheet (or copies the text). **Back to the game** returns to play. **Start new round** asks first.
+- Each player now keeps a `log` of taps. Undo and Redo keep it in step (`logFuture`). Games saved before v2 load fine; their summary shows totals without a log.
+
 ## Every release
 
 Change `VERSION` at the top of `sw.js`. Phones then fetch the new files.
@@ -49,6 +56,6 @@ new address with their game. Undo history does not travel.
 
 ## Tests
 
-27 checks run in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
+47 checks run (v2) in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
 offline reopen, import, the banner link, fonts, 320px width, and an even spread of
-faces over 60,000 rolls.
+faces over 60,000 rolls, plus the summary, the new bogey rule, undo and redo of the log, sharing, and games saved before v2.

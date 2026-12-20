@@ -142,6 +142,39 @@ h1 { margin: 0; font: 700 clamp(2.5rem, 12vw, 3.1rem)/1.05 var(--display); lette
 
 .footer { display: grid; gap: 14px; justify-items: center; padding-top: 8px; text-align: center; }
 .saved { margin: 0; color: var(--on-ground-muted); font-size: 0.9rem; }
+.end-game { min-height: 54px; padding: 0 32px; background: var(--gold); color: var(--ink); border: 0; border-radius: 999px; font-weight: 600; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25); }
+.summary h2 { margin: 0; font: 700 1.5rem/1.15 var(--display); }
+.summary .when { margin: -8px 0 0; color: var(--muted); font-size: 0.95rem; }
+.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.board li { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--sand); }
+.board li.first { background: #f6e7bd; box-shadow: inset 0 0 0 2px var(--gold); }
+.board .rank { font: 700 1.3rem/1 var(--display); color: var(--muted); text-align: center; }
+.board .who { min-width: 0; }
+.board .who b { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.board .who small { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.board .pts { font: 700 1.8rem/1 var(--display); text-align: right; }
+.board .pts small { display: block; font: 500 0.7rem/1.2 var(--body); letter-spacing: 0.08em; color: var(--muted); }
+.swatch { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+.chart { width: 100%; height: auto; display: block; }
+.chart-key { margin: -6px 0 0; color: var(--muted); font-size: 0.85rem; }
+.log-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.log-head h3 { margin: 0; font: 700 1.3rem/1.2 var(--display); display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; min-width: 0; }
+.log-head b { font: 700 1.6rem/1 var(--display); white-space: nowrap; }
+.tally { margin: -6px 0 0; color: var(--muted); font-size: 0.9rem; }
+.log { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+.log th { text-align: left; font-weight: 600; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 0 6px 6px 0; border-bottom: 1px solid var(--line); }
+.log td { padding: 8px 6px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.log td:first-child, .log th:first-child { color: var(--muted); white-space: nowrap; width: 3.4em; }
+.log .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.log .run { font-weight: 600; }
+.log .plus { color: var(--birdie); font-weight: 600; }
+.log .minus { color: var(--bogey); font-weight: 600; }
+.log .detail { display: block; color: var(--muted); font-size: 0.85rem; }
+.log tr.wipe td { color: var(--bogey); }
+.empty-log { margin: 0; color: var(--muted); }
+.owed { margin: 0; color: var(--gold-deep); font-weight: 600; }
+.summary-actions { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.copied { margin: 0; color: var(--on-ground); font-weight: 500; min-height: 1.4em; }
 .site-foot { max-width: 480px; margin: 28px auto 0; text-align: center; color: var(--on-ground-muted); font-size: 0.85rem; line-height: 1.6; }
 .site-foot a { color: var(--on-ground); }
 .ghost { min-height: 48px; padding: 0 26px; background: transparent; color: var(--on-ground); border: 1px solid var(--on-ground-muted); border-radius: 999px; }
@@ -331,7 +364,7 @@ body.roller-open { overflow: hidden; }
       var saved = JSON.parse(localStorage.getItem(KEY));
       if (saved && Array.isArray(saved.players) && Array.isArray(saved.names)) {
         state = saved;
-        state.players.forEach(function (p) { p.again = !!p.again; });
+        state.players.forEach(function (p) { p.again = !!p.again; ensureLog(p); });
       }
     } catch (e) { /* Nothing usable saved: start fresh. */ }
   }
@@ -366,12 +399,14 @@ body.roller-open { overflow: hidden; }
         wipedFrom: wiped,
         again: !!p.again,
         past: [],
-        future: []
+        future: [],
+        log: [],
+        logFuture: []
       };
     });
     var names = incoming.names.slice(0, 12).map(function (n) { return String(n || "").slice(0, 24); });
     if (names.length < 1) names = ["", ""];
-    var screen = incoming.screen === "game" && players.length ? "game" : "setup";
+    var screen = (incoming.screen === "game" || incoming.screen === "summary") && players.length ? "game" : "setup";
     var hasGame = state.screen === "game" && state.players.length;
     if (hasGame && !window.confirm("Replace the game on this phone with the one from the old link?")) return;
     state = { screen: screen, names: names, players: players };
@@ -394,7 +429,7 @@ body.roller-open { overflow: hidden; }
   function sumRolls(rolls) { return rolls.reduce(function (t, r) { return t + r[0] + r[1]; }, 0); }
 
   function snapshot(p) {
-    return { total: p.total, streak: p.streak, rolls: p.rolls, wipedFrom: p.wipedFrom, again: p.again };
+    return { total: p.total, streak: p.streak, rolls: p.rolls, wipedFrom: p.wipedFrom, again: p.again, n: p.log.length };
   }
   function restore(p, s) {
     p.total = s.total; p.streak = s.streak; p.rolls = s.rolls; p.wipedFrom = s.wipedFrom; p.again = !!s.again;
@@ -403,6 +438,21 @@ body.roller-open { overflow: hidden; }
     p.past.push(snapshot(p));
     if (p.past.length > MAX_HISTORY) p.past.shift();
     p.future = [];
+    p.logFuture = [];
+  }
+
+  // The game log: one entry per tap, for the summary at the end.
+  // k: "b" birdie roll, "a" roll again after doubles, "p" par, "g" first bogey, "w" second bogey (wipe).
+  function logIt(p, entry) {
+    entry.t = Date.now();
+    entry.tot = p.total;
+    p.log.push(entry);
+  }
+
+  // Older saved games have no log; give every player one so the rest of the code can rely on it.
+  function ensureLog(p) {
+    if (!Array.isArray(p.log)) p.log = [];
+    if (!Array.isArray(p.logFuture)) p.logFuture = [];
   }
 
   // Every roll is decided and saved the moment the button is tapped; the animation only reveals it.
@@ -416,6 +466,7 @@ body.roller-open { overflow: hidden; }
       p.again = isDouble(r);
       p.streak = 0;
       p.wipedFrom = null;
+      logIt(p, { k: "b", r: r });
       return true;
     },
     again: function (p) {
@@ -425,6 +476,7 @@ body.roller-open { overflow: hidden; }
       p.rolls = p.rolls.concat([r]);
       p.total += r[0] + r[1];
       p.again = isDouble(r);
+      logIt(p, { k: "a", r: r });
       return true;
     },
     par: function (p) {
@@ -432,6 +484,7 @@ body.roller-open { overflow: hidden; }
       record(p);
       p.streak = 0;
       p.wipedFrom = null;
+      logIt(p, { k: "p" });
     },
     bogey: function (p) {
       if (p.again) return false;
@@ -443,17 +496,23 @@ body.roller-open { overflow: hidden; }
         p.total = 0;
         p.streak = 0;
         p.rolls = [];
+        logIt(p, { k: "w", from: p.wipedFrom });
+      } else {
+        logIt(p, { k: "g" });
       }
     },
     undo: function (p) {
       if (!p.past.length) return;
+      var target = p.past.pop();
       p.future.push(snapshot(p));
-      restore(p, p.past.pop());
+      restore(p, target);
+      p.logFuture.push(typeof target.n === "number" ? p.log.splice(target.n) : []);
     },
     redo: function (p) {
       if (!p.future.length) return;
       p.past.push(snapshot(p));
       restore(p, p.future.pop());
+      p.log = p.log.concat(p.logFuture.pop() || []);
     }
   };
 
@@ -476,9 +535,9 @@ body.roller-open { overflow: hidden; }
 
   function statusText(p) {
     if (p.wipedFrom !== null && p.wipedFrom !== undefined) {
-      return "Two bogeys in a row. " + p.wipedFrom + " " + (p.wipedFrom === 1 ? "dot" : "dots") + " wiped.";
+      return "Second bogey. " + p.wipedFrom + " " + (p.wipedFrom === 1 ? "dot" : "dots") + " wiped.";
     }
-    if (p.streak === 1) return "1 bogey. One more wipes the total.";
+    if (p.streak === 1) return "1 bogey. Another before a birdie wipes the total.";
     return "";
   }
 
@@ -545,13 +604,8 @@ body.roller-open { overflow: hidden; }
       calls.appendChild(button("call again", "Congrats! Roll Again", { act: "again", id: p.id }));
     } else {
       calls.appendChild(button("call birdie", "Birdie", { act: "birdie", id: p.id }, isRolling));
-      if (p.streak === 1 && !isRolling) {
-        var par = button("call par", "Par", { act: "par", id: p.id });
-        par.setAttribute("aria-label", "Par, clears the bogey");
-        calls.appendChild(par);
-      } else {
-        calls.appendChild(el("span"));
-      }
+      // Pars change nothing: a bogey stays live until a birdie clears it.
+      calls.appendChild(el("span"));
       calls.appendChild(button("call bogey", "Bogey", { act: "bogey", id: p.id }, isRolling));
     }
     card.appendChild(calls);
@@ -586,9 +640,253 @@ body.roller-open { overflow: hidden; }
       box.appendChild(row);
       footer.appendChild(box);
     } else {
+      footer.appendChild(button("end-game", "End game", { act: "end-game" }));
       footer.appendChild(button("ghost", "Start new round", { act: "ask-new" }));
     }
     footer.appendChild(el("p", "saved", "Every tap saves on this phone. If the page closes, reopen the same link."));
+    view.appendChild(footer);
+  }
+
+  /* ---------- End of game summary ---------- */
+
+  // Player colours avoid the birdie green and bogey red used for scores.
+  var COLOURS = ["#2f6db3", "#b98a1f", "#7a4fb0", "#1f8a8a", "#d2691e", "#c2417a", "#4b5bbf", "#6b8e23", "#8b5a2b", "#5d6b62", "#0f5c7a", "#9a3fb0"];
+  var copiedNote = "";
+
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+  function clock(t) {
+    var d = new Date(t);
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function dayLabel(t) {
+    try { return new Date(t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
+    catch (e) { return new Date(t).toDateString(); }
+  }
+
+  // Turn the raw log into lines: a birdie and its roll-agains become one line.
+  function logLines(p) {
+    var lines = [];
+    p.log.forEach(function (e) {
+      if (e.k === "a" && lines.length && lines[lines.length - 1].kind === "birdie") {
+        var line = lines[lines.length - 1];
+        line.rolls.push(e.r);
+        line.change += e.r[0] + e.r[1];
+        line.tot = e.tot;
+        return;
+      }
+      if (e.k === "b" || e.k === "a") {
+        lines.push({ kind: "birdie", t: e.t, rolls: [e.r], change: e.r[0] + e.r[1], tot: e.tot });
+      } else if (e.k === "g") {
+        lines.push({ kind: "bogey", t: e.t, change: 0, tot: e.tot });
+      } else if (e.k === "w") {
+        lines.push({ kind: "wipe", t: e.t, change: -(e.from || 0), tot: 0 });
+      } else if (e.k === "p") {
+        lines.push({ kind: "par", t: e.t, change: 0, tot: e.tot });
+      }
+    });
+    return lines;
+  }
+
+  function stats(p) {
+    var lines = logLines(p);
+    var st = { birdies: 0, doubles: 0, bogeys: 0, wipes: 0, best: 0, lines: lines };
+    lines.forEach(function (l) {
+      if (l.kind === "birdie") {
+        st.birdies += 1;
+        st.best = Math.max(st.best, l.change);
+        l.rolls.forEach(function (r) { if (isDouble(r)) st.doubles += 1; });
+      } else if (l.kind === "bogey") st.bogeys += 1;
+      else if (l.kind === "wipe") { st.bogeys += 1; st.wipes += 1; }
+    });
+    return st;
+  }
+
+  function ranked() {
+    var list = state.players.map(function (p, i) { return { p: p, colour: COLOURS[i % COLOURS.length], st: stats(p) }; });
+    list.sort(function (a, b) { return b.p.total - a.p.total || b.st.birdies - a.st.birdies; });
+    var rank = 0, prev = null;
+    list.forEach(function (row, i) {
+      if (prev === null || row.p.total !== prev) rank = i + 1;
+      row.rank = rank;
+      prev = row.p.total;
+    });
+    return list;
+  }
+
+  function swatch(colour) {
+    var s = el("span", "swatch");
+    s.style.background = colour;
+    s.setAttribute("aria-hidden", "true");
+    return s;
+  }
+
+  // A step chart of every player's running total through the round.
+  function drawChart(rows) {
+    var NS = "http://www.w3.org/2000/svg";
+    var W = 440, H = 200, L = 34, R = 10, T = 10, B = 26;
+    var times = [];
+    rows.forEach(function (row) { row.p.log.forEach(function (e) { times.push(e.t); }); });
+    if (!times.length) return null;
+    var t0 = Math.min(state.startedAt || Infinity, Math.min.apply(null, times));
+    var t1 = Math.max(state.endedAt || 0, Math.max.apply(null, times));
+    if (t1 <= t0) t1 = t0 + 60000;
+    var top = 0;
+    rows.forEach(function (row) { row.p.log.forEach(function (e) { top = Math.max(top, e.tot, e.from || 0); }); });
+    top = Math.max(10, Math.ceil(top / 10) * 10);
+    function x(t) { return L + (W - L - R) * (t - t0) / (t1 - t0); }
+    function y(v) { return T + (H - T - B) * (1 - v / top); }
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("class", "chart");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Running totals through the round");
+    function add(tag, attrs, text) {
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      if (text !== undefined) n.textContent = text;
+      svg.appendChild(n);
+      return n;
+    }
+    [0, top / 2, top].forEach(function (v) {
+      add("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "#e6e0d2", "stroke-width": 1 });
+      add("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#5d6b62" }, String(v));
+    });
+    add("text", { x: L, y: H - 6, "font-size": 11, fill: "#5d6b62" }, clock(t0));
+    add("text", { x: W - R, y: H - 6, "text-anchor": "end", "font-size": 11, fill: "#5d6b62" }, clock(t1));
+    rows.slice().reverse().forEach(function (row) {
+      var pts = [[x(t0), y(0)]], last = 0;
+      row.p.log.forEach(function (e) {
+        pts.push([x(e.t), y(last)]);
+        pts.push([x(e.t), y(e.tot)]);
+        last = e.tot;
+      });
+      pts.push([x(t1), y(last)]);
+      add("polyline", {
+        points: pts.map(function (q) { return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "),
+        fill: "none", stroke: row.colour, "stroke-width": 2.5, "stroke-linejoin": "round"
+      });
+    });
+    return svg;
+  }
+
+  function resultsText(rows) {
+    var lines = ["Birdie Dice, " + dayLabel(state.startedAt || Date.now())];
+    rows.forEach(function (row) {
+      lines.push(row.rank + ". " + row.p.name + ": " + plural(row.p.total, "dot", "dots") +
+        " (" + plural(row.st.birdies, "birdie", "birdies") + ", " + plural(row.st.doubles, "double", "doubles") + ")");
+    });
+    lines.push("Play at birdie-dice.com");
+    return lines.join("\n");
+  }
+
+  function drawSummary() {
+    view.textContent = "";
+    var rows = ranked();
+
+    var board = el("section", "card summary");
+    board.appendChild(el("h2", "", "Final scores"));
+    if (state.startedAt) {
+      var when = dayLabel(state.startedAt) + ", " + clock(state.startedAt) + (state.endedAt ? " to " + clock(state.endedAt) : "");
+      board.appendChild(el("p", "when", when));
+    }
+    var list = el("ol", "board");
+    rows.forEach(function (row, i) {
+      var li = el("li", row.rank === 1 ? "first" : "");
+      li.appendChild(el("span", "rank", String(row.rank)));
+      var who = el("div", "who");
+      var name = el("b");
+      name.appendChild(swatch(row.colour));
+      name.appendChild(document.createTextNode(row.p.name));
+      who.appendChild(name);
+      who.appendChild(el("small", "", plural(row.st.birdies, "birdie", "birdies") + " · " + plural(row.st.doubles, "double", "doubles") +
+        " · " + plural(row.st.wipes, "wipe", "wipes") + (row.st.best ? " · best birdie +" + row.st.best : "")));
+      li.appendChild(who);
+      var pts = el("div", "pts", String(row.p.total));
+      pts.appendChild(el("small", "", "DOTS"));
+      li.appendChild(pts);
+      list.appendChild(li);
+    });
+    board.appendChild(list);
+    var chart = drawChart(rows);
+    if (chart) {
+      board.appendChild(chart);
+      board.appendChild(el("p", "chart-key", "Running totals through the round. Colours match the names above."));
+    }
+    view.appendChild(board);
+
+    // One card per player: every birdie, bogey and wipe, with the running total.
+    rows.forEach(function (row) {
+      var p = row.p, st = row.st;
+      var card = el("section", "card summary");
+      var head = el("div", "log-head");
+      var h = el("h3");
+      h.appendChild(swatch(row.colour));
+      h.appendChild(document.createTextNode(p.name));
+      head.appendChild(h);
+      head.appendChild(el("b", "", plural(p.total, "dot", "dots")));
+      card.appendChild(head);
+      card.appendChild(el("p", "tally", plural(st.birdies, "birdie", "birdies") + ", " + plural(st.bogeys, "bogey", "bogeys") +
+        ", " + plural(st.wipes, "wipe", "wipes")));
+      if (p.again) card.appendChild(el("p", "owed", "Still owed a roll after doubles."));
+      if (!st.lines.length) {
+        card.appendChild(el("p", "empty-log", p.total ? "No taps logged for this game." : "Nothing scored this round."));
+      } else {
+        var table = el("table", "log");
+        var thead = el("thead");
+        var hr = el("tr");
+        ["Time", "Hole result", "Dots", "Total"].forEach(function (label, i) {
+          var th = el("th", i >= 2 ? "num" : "", label);
+          th.scope = "col";
+          hr.appendChild(th);
+        });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        var tbody = el("tbody");
+        st.lines.forEach(function (l) {
+          var tr = el("tr", l.kind === "wipe" ? "wipe" : "");
+          tr.appendChild(el("td", "", clock(l.t)));
+          var what = el("td");
+          if (l.kind === "birdie") {
+            var dbl = l.rolls.filter(isDouble).length;
+            what.appendChild(document.createTextNode(dbl ? "Birdie with " + plural(dbl, "double", "doubles") : "Birdie"));
+            what.appendChild(el("span", "detail", l.rolls.map(function (r) { return r[0] + " + " + r[1]; }).join(", ")));
+          } else if (l.kind === "bogey") {
+            what.textContent = "Bogey";
+            what.appendChild(el("span", "detail", "Another before a birdie wipes the total"));
+          } else if (l.kind === "wipe") {
+            what.textContent = "Second bogey";
+            what.appendChild(el("span", "detail", "Total wiped"));
+          } else {
+            what.textContent = "Par";
+            what.appendChild(el("span", "detail", "Bogey cleared"));
+          }
+          tr.appendChild(what);
+          tr.appendChild(el("td", "num " + (l.change > 0 ? "plus" : l.change < 0 ? "minus" : ""),
+            l.change > 0 ? "+" + l.change : l.change < 0 ? "\u2212" + Math.abs(l.change) : "0"));
+          tr.appendChild(el("td", "num run", String(l.tot)));
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        card.appendChild(table);
+      }
+      view.appendChild(card);
+    });
+
+    var footer = el("div", "summary-actions");
+    if (confirmingNewRound) {
+      var box = el("div", "confirm");
+      box.appendChild(el("p", "", "Clear these scores and start a new round?"));
+      var row2 = el("div");
+      row2.appendChild(button("ghost", "Keep these", { act: "cancel-new" }));
+      row2.appendChild(button("ghost danger", "Clear scores", { act: "confirm-new" }));
+      box.appendChild(row2);
+      footer.appendChild(box);
+    } else {
+      footer.appendChild(button("end-game", "Share results", { act: "share" }));
+      footer.appendChild(el("p", "copied", copiedNote));
+      footer.appendChild(button("ghost", "Back to the game", { act: "resume" }));
+      footer.appendChild(button("ghost", "Start new round", { act: "ask-new" }));
+    }
     view.appendChild(footer);
   }
 
@@ -598,7 +896,7 @@ body.roller-open { overflow: hidden; }
     form.id = "setup-form";
     form.noValidate = true;
     form.appendChild(el("h2", "", "Who's playing?"));
-    form.appendChild(el("p", "rule", "Net birdie: roll 2 dice and add the dots to your total. Roll doubles and go again, adding that roll too. Two bogeys in a row wipes your total back to zero."));
+    form.appendChild(el("p", "rule", "Net birdie: roll 2 dice and add the dots to your total. Roll doubles and go again, adding that roll too. Two net bogeys without a birdie in between wipe your total back to zero, even with pars in between."));
 
     var fields = el("div", "fields");
     state.names.forEach(function (name, i) {
@@ -642,7 +940,8 @@ body.roller-open { overflow: hidden; }
   }
 
   function draw() {
-    if (state.screen === "game" && state.players.length) drawGame();
+    if (state.screen === "summary" && state.players.length) drawSummary();
+    else if (state.screen === "game" && state.players.length) drawGame();
     else drawSetup();
   }
 
@@ -966,10 +1265,35 @@ body.roller-open { overflow: hidden; }
       closeRoller();
     } else if (act === "ask-new") {
       confirmingNewRound = true;
-      drawGame();
+      draw();
     } else if (act === "cancel-new") {
       confirmingNewRound = false;
+      draw();
+    } else if (act === "end-game") {
+      if (Object.keys(rolling).some(function (id) { return rolling[id]; })) return;
+      state.screen = "summary";
+      state.endedAt = Date.now();
+      copiedNote = "";
+      save();
+      drawSummary();
+      window.scrollTo(0, 0);
+    } else if (act === "resume") {
+      state.screen = "game";
+      state.endedAt = null;
+      save();
       drawGame();
+      window.scrollTo(0, 0);
+    } else if (act === "share") {
+      var text = resultsText(ranked());
+      var done = function (note) { copiedNote = note; drawSummary(); };
+      if (navigator.share) {
+        navigator.share({ title: "Birdie Dice results", text: text }).catch(function () { /* Closed the share sheet. */ });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done("Results copied. Paste them into your group chat."); },
+          function () { done("Could not copy the results on this phone."); });
+      } else {
+        done("Sharing is not available on this phone.");
+      }
     } else if (act === "confirm-new") {
       confirmingNewRound = false;
       rolling = {};
@@ -978,6 +1302,8 @@ body.roller-open { overflow: hidden; }
       state.names = ["", ""];
       state.players = [];
       state.screen = "setup";
+      state.startedAt = null;
+      state.endedAt = null;
       save();
       drawSetup();
       window.scrollTo(0, 0);
@@ -1010,9 +1336,11 @@ body.roller-open { overflow: hidden; }
       return;
     }
     state.players = names.map(function (name, i) {
-      return { id: "p" + i, name: name, total: 0, streak: 0, rolls: [], wipedFrom: null, again: false, past: [], future: [] };
+      return { id: "p" + i, name: name, total: 0, streak: 0, rolls: [], wipedFrom: null, again: false, past: [], future: [], log: [], logFuture: [] };
     });
     state.screen = "game";
+    state.startedAt = Date.now();
+    state.endedAt = null;
     save();
     drawGame();
     window.scrollTo(0, 0);
