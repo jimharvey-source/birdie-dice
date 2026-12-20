@@ -1,0 +1,54 @@
+# Birdie Dice
+
+A dice side game for a golf round. Created by Bryant Park, published by Allcow.
+Owned jointly by Bryant Park and Allcow Trading Company Ltd.
+
+Plain HTML, CSS and JavaScript. No build step, no server, no framework.
+Bryant's handover spec (`../Birdie-Dice-handover.md`) describes the game and still applies.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html` | The game. Bryant's file with the launch changes below. |
+| `privacy.html` | Privacy page. |
+| `sw.js` | Offline copy, so the game opens with no signal on the course. |
+| `manifest.webmanifest`, `icons/` | Home Screen install and icons. |
+| `fonts/` | Fraunces and IBM Plex Sans, served from the site (OFL licences included). |
+| `vercel.json` | Cache and security headers. |
+
+## Changes from Bryant's Netlify version (20 Dec 2026)
+
+1. Dice use `crypto.getRandomValues` with no bias. Falls back to `Math.random` on very old phones.
+2. Fonts served from the site. No call to Google.
+3. Bottom padding cut from 120px (Netlify badge) to 32px plus the safe area.
+4. Offline worker, manifest and icons.
+5. Footer: "Created by Bryant Park. Published by Allcow." and a privacy link.
+6. Imports a game carried from the old address in the link (`#import=`). Names and numbers are checked and cleaned. If the phone already has a game, it asks first.
+7. Bogey warning reads "1 bogey. One more wipes the total."
+8. Vercel Web Analytics script (works once analytics is switched on in the Vercel project).
+
+Saved games still use the key `birdie-dice-v1`, so nothing about saving has changed.
+
+## Every release
+
+Change `VERSION` at the top of `sw.js`. Phones then fetch the new files.
+Without it, phones that have played before keep the old copy.
+
+## Deploy
+
+1. Create a private GitHub repo `jimharvey-source/birdie-dice` and push this folder.
+2. Vercel: new project from the repo, framework "Other", no build command, no output directory.
+3. Add the domain. Switch on Web Analytics.
+
+## Moving players off Netlify
+
+`../netlify-move-banner.html` holds a script for the old Netlify copy. Set `NEW_URL`,
+paste it above `</body>`, redeploy on Netlify. Players see a gold bar; one tap opens the
+new address with their game. Undo history does not travel.
+
+## Tests
+
+27 checks run in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
+offline reopen, import, the banner link, fonts, 320px width, and an even spread of
+faces over 60,000 rolls.
