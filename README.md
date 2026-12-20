@@ -16,6 +16,8 @@ Bryant's handover spec (`../Birdie-Dice-handover.md`) describes the game and sti
 | `manifest.webmanifest`, `icons/` | Home Screen install and icons. |
 | `fonts/` | Fraunces and IBM Plex Sans, served from the site (OFL licences included). |
 | `vercel.json` | Cache and security headers. |
+| `api/` | Stripe checkout, verify and restore (Vercel functions, no packages). |
+| `rules.html`, `terms.html` | How to play; terms of sale for the Clubhouse. |
 
 ## Changes from Bryant's Netlify version (20 Dec 2026)
 
@@ -37,6 +39,23 @@ Saved games still use the key `birdie-dice-v1`, so nothing about saving has chan
 - **Share results** opens the phone's share sheet (or copies the text). **Back to the game** returns to play. **Start new round** asks first.
 - Each player now keeps a `log` of taps. Undo and Redo keep it in step (`logFuture`). Games saved before v2 load fine; their summary shows totals without a log.
 
+## v3 (20 Dec 2026): The Final Countdown
+
+- The results page has a **The Final Countdown** button (two or more players). The screen opens with an original brass fanfare made by the phone (Web Audio, after the tap only; nothing from the song) and a title flourish, then reveals each player.
+- Every pair of players settles the difference between their dots. Each card shows the player's net and the line against every other player. Net = players x own dots - all dots.
+- **Settle up** lists the fewest hand-overs (biggest debtor pays biggest creditor until square). Dots only, by Jim's decision: no money in the app.
+- **Share the Final Countdown** opens the share sheet (WhatsApp, Mail, Messages). Without a share sheet it copies the text and shows WhatsApp and Email links.
+
+## v4 (20 Dec 2026): the Clubhouse upgrade and standard wording
+
+- **Clubhouse** (one-off £4.99 including VAT, Stripe product prod_VqNy0LZJbcmN0v, price price_1UohCYPNGM6yegi0PEYXtpvi, Stripe Tax on, GB registration only): saved players (tap a name on setup), every finished round kept on the phone (`birdie-dice-history`), lifetime Final Countdown table, records, a card per player with stats, nemesis, favourite customer and head to head.
+- Every finished round is recorded for everyone, paid or not, so a buyer sees their past at once.
+- **Upgrade pop-up** at the start and the end of every game for players who have not paid. "Not now" or Escape closes it.
+- **Payment**: `api/checkout.js` creates a Stripe Checkout Session; Stripe returns to `/?paid={CHECKOUT_SESSION_ID}`; `api/verify.js` confirms it and the phone unlocks (`birdie-dice-pro`). `api/restore.js` unlocks a new phone by the email the buyer paid with.
+- Vercel environment variables: `STRIPE_SECRET_KEY` (Jim adds: a restricted key with Checkout Sessions write), `STRIPE_PRICE_ID`, optional `SITE_URL`.
+- The unlock lives in the browser. Someone who edits their browser storage could unlock it free; at £4.99 that risk is accepted.
+- **Wording**: every score is net; "bogey" and "bogeys"; **Wipeout** is the one name for a second net bogey before the next birdie. New `rules.html` and `terms.html`; privacy page covers Stripe.
+
 ## Every release
 
 Change `VERSION` at the top of `sw.js`. Phones then fetch the new files.
@@ -56,6 +75,6 @@ new address with their game. Undo history does not travel.
 
 ## Tests
 
-47 checks run (v2) in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
+86 browser checks plus API checks run (v4) in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
 offline reopen, import, the banner link, fonts, 320px width, and an even spread of
-faces over 60,000 rolls, plus the summary, the new bogey rule, undo and redo of the log, sharing, and games saved before v2.
+faces over 60,000 rolls, plus the summary, the new bogey rule, undo and redo of the log, sharing, games saved before v2, and the Final Countdown sums from Jim's four-player example, the upgrade pop-ups, payment return, restore, saved players and the Clubhouse.

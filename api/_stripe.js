@@ -1,0 +1,40 @@
+// Small helper for Stripe's REST API. No packages: plain fetch with the secret key from Vercel.
+const API = "https://api.stripe.com/v1";
+
+function form(params, prefix, out) {
+  out = out || [];
+  Object.keys(params).forEach(function (key) {
+    const value = params[key];
+    const name = prefix ? prefix + "[" + key + "]" : key;
+    if (value === undefined || value === null) return;
+    if (typeof value === "object") form(value, name, out);
+    else out.push(encodeURIComponent(name) + "=" + encodeURIComponent(String(value)));
+  });
+  return out.join("&");
+}
+
+async function stripe(method, path, params) {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
+  const query = params && method === "GET" ? "?" + form(params) : "";
+  const res = await fetch(API + path + query, {
+    method: method,
+    headers: {
+      Authorization: "Bearer " + key,
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: method === "GET" ? undefined : form(params || {})
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    const message = data && data.error && data.error.message ? data.error.message : "Stripe error " + res.status;
+    throw new Error(message);
+  }
+  return data;
+}
+
+function isOurPaidSession(s) {
+  return s && s.payment_status === "paid" && s.metadata && s.metadata.product_line === "birdie-dice";
+}
+
+module.exports = { stripe, isOurPaidSession };

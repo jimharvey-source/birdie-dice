@@ -1,9 +1,11 @@
 // Birdie Dice offline copy.
 // Change VERSION on every release so phones pick up the new files.
-var VERSION = "birdie-dice-2026-12-20b";
+var VERSION = "birdie-dice-2026-12-20e";
 var FILES = [
   "/",
   "/privacy.html",
+  "/rules.html",
+  "/terms.html",
   "/manifest.webmanifest",
   "/icons/favicon.svg",
   "/icons/icon-192.png",
@@ -30,7 +32,7 @@ self.addEventListener("fetch", function (event) {
   var req = event.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
-  if (url.origin !== location.origin || url.pathname.indexOf("/_vercel/") === 0) return;
+  if (url.origin !== location.origin || url.pathname.indexOf("/_vercel/") === 0 || url.pathname.indexOf("/api/") === 0) return;
 
   // Pages: try the network for three seconds, then fall back to the saved copy.
   if (req.mode === "navigate") {
