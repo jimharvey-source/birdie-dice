@@ -1065,6 +1065,7 @@ body.roller-open { overflow: hidden; }
     if (!code) { input && input.focus(); return; }
     btn.disabled = true;
     btn.textContent = "Checking\u2026";
+    if (window.bdTrack) window.bdTrack("begin_checkout", { currency: "GBP", value: 0, coupon: code.toUpperCase() });
     fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code }) })
       .then(function (r) { return r.json(); }).then(function (d) {
         if (d && d.ok && d.url) { location.href = d.url; return; }
@@ -1109,6 +1110,7 @@ body.roller-open { overflow: hidden; }
 
   function startCheckout(btn) {
     if (btn) { btn.disabled = true; btn.textContent = "Opening secure checkout\u2026"; }
+    if (window.bdTrack) window.bdTrack("begin_checkout", { currency: "GBP", value: 4.99 });
     fetch("/api/checkout", { method: "POST" }).then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.ok && d.url) { location.href = d.url; return; }
       throw new Error("no url");
@@ -1136,6 +1138,7 @@ body.roller-open { overflow: hidden; }
     fetch("/api/verify?session_id=" + encodeURIComponent(paid)).then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.ok) {
         unlock(d.email);
+        if (window.bdTrack) window.bdTrack("purchase", { transaction_id: paid, currency: "GBP", items: [{ item_name: "BirdieDice Clubhouse" }] });
         toast("Welcome to the Clubhouse. Thank you!");
         draw();
       } else {
@@ -2273,5 +2276,6 @@ body.roller-open { overflow: hidden; }
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
 
+<script src="/consent.js" defer></script>
 </body>
 </html>
