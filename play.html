@@ -1302,6 +1302,7 @@ body.pro .masthead h1 { color: var(--gold); }
     grid.appendChild(d);
   }
 
+  var confirmingClubReset = false;
   function drawClubhouse() {
     view.textContent = "";
     var data = lifetime();
@@ -1427,6 +1428,19 @@ body.pro .masthead h1 { color: var(--gold); }
       });
     }
 
+    if (isPro() && data.rounds) {
+      if (confirmingClubReset) {
+        var cbox = el("div", "confirm");
+        cbox.appendChild(el("p", "", "Clear every round and record kept on this phone? Your Clubhouse membership and saved players stay."));
+        var crow = el("div");
+        crow.appendChild(button("ghost", "Keep them", { act: "cancel-club-reset" }));
+        crow.appendChild(button("ghost danger", "Reset", { act: "confirm-club-reset" }));
+        cbox.appendChild(crow);
+        footer.appendChild(cbox);
+      } else {
+        footer.appendChild(button("ghost", "Reset the Clubhouse", { act: "ask-club-reset" }));
+      }
+    }
     footer.appendChild(button("ghost", "Back", { act: "leave-clubhouse" }));
     view.appendChild(footer);
   }
@@ -2262,7 +2276,20 @@ body.pro .masthead h1 { color: var(--gold); }
       save();
       drawClubhouse();
       window.scrollTo(0, 0);
+    } else if (act === "ask-club-reset") {
+      confirmingClubReset = true;
+      drawClubhouse();
+    } else if (act === "cancel-club-reset") {
+      confirmingClubReset = false;
+      drawClubhouse();
+    } else if (act === "confirm-club-reset") {
+      confirmingClubReset = false;
+      writeJSON(HISTORY_KEY, []);
+      drawClubhouse();
+      window.scrollTo(0, 0);
+      toast("Clubhouse reset. Every round from now on counts.");
     } else if (act === "leave-clubhouse") {
+      confirmingClubReset = false;
       state.screen = state.prevScreen && state.prevScreen !== "clubhouse" ? state.prevScreen : (state.players.length ? "game" : "setup");
       save();
       draw();
