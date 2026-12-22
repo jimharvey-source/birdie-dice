@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BirdieDice">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#3a6349">
+<meta name="theme-color" content="#141414">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}img{max-width:100%}</style>
 <title>BirdieDice</title>
 <meta name="description" content="A dice side game for your golf round. Net birdies roll the dice, double dice roll again, and a second net bogey before your next birdie is a wipeout.">
@@ -21,6 +21,8 @@
 <style>
 /* Fonts are served from this site, so the game works offline and sends nothing to Google. */
 @font-face { font-family: "Fraunces"; font-weight: 700; font-style: normal; font-display: swap; src: url("/fonts/fraunces-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Oswald"; font-weight: 500; font-style: normal; font-display: swap; src: url("/fonts/oswald-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Oswald"; font-weight: 600; font-style: normal; font-display: swap; src: url("/fonts/oswald-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("/fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); }
@@ -382,6 +384,127 @@ body.roller-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .again { animation: none; }
 }
+
+/* ===== Clubhouse Scoreboard skin (22 Dec 2026): scorecard cream, ink, Allcow yellow, leaderboard red. ===== */
+:root {
+  --cream: #f4eedf;
+  --paper: #fffdf7;
+  --ink: #141414;
+  --muted: #5a5348;
+  --line: #141414;
+  --hair: #d8cfb9;
+  --sand: #efe7d2;
+  --sand-edge: #141414;
+  --birdie: #c8102e;
+  --bogey: #1b5e20;
+  --gold: #ffd23f;
+  --gold-deep: #8a6d00;
+  --card: var(--paper);
+  --on-ground: #141414;
+  --on-ground-muted: #5a5348;
+  --display: "Oswald", "Arial Narrow", Impact, sans-serif;
+}
+html { background: var(--cream); }
+body { background: var(--cream); color: var(--ink); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--birdie); outline-offset: 2px; }
+
+.masthead { background: var(--ink); color: var(--cream); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 22px 16px 18px; padding-top: calc(22px + env(safe-area-inset-top, 0px)); }
+.masthead::before { display: none; }
+h1 { font: 600 clamp(2.6rem, 13vw, 3.3rem)/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; }
+.tagline { color: var(--gold); letter-spacing: 0.12em; text-transform: uppercase; font-size: 0.78rem; font-weight: 600; }
+body.pro .masthead h1 { color: var(--gold); }
+.member { border-radius: 2px; background: var(--gold); color: var(--ink); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; }
+
+.card { border: 2px solid var(--ink); border-radius: 6px; box-shadow: none; }
+.name { font: 600 1.7rem/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.03em; }
+.setup h2, .summary h2, .modal-box h2, .countdown-title { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.summary h3, .log-head h3 { font-family: var(--display); font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; }
+.score b { font: 600 2.6rem/1 var(--display); background: #fff; border: 2px solid var(--ink); min-width: 2.2em; padding: 4px 8px 2px; text-align: center; color: var(--birdie); }
+.score span { text-transform: uppercase; color: var(--muted); }
+.warning { border-radius: 4px; background: var(--bogey); }
+.status { color: var(--bogey); }
+
+.die { background: var(--ink); color: #fff; border: 0; border-radius: 10px; box-shadow: none; font: 600 2rem/1 var(--display); }
+.die.idle { background: transparent; border: 2px dashed var(--hair); }
+.die.double { border: 0; box-shadow: 0 0 0 3px var(--gold); }
+.readout strong { color: var(--birdie); }
+.chip { border-radius: 2px; background: #fff; border: 1.5px solid var(--ink); }
+.turn { color: var(--birdie); }
+
+.call { border-radius: 6px; box-shadow: none; border: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 1.2rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.birdie { background: var(--birdie); }
+.bogey { background: var(--bogey); }
+.eagle { background: var(--gold); color: var(--ink); }
+.again { background: var(--gold); color: var(--ink); animation: none; }
+.quiet { border-radius: 6px; background: transparent; border: 2px solid var(--ink); }
+.history { border-top: 2px solid var(--ink); }
+.end-game { border-radius: 6px; background: var(--gold); border: 2px solid var(--ink); box-shadow: none; font-family: var(--display); font-size: 1.15rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.ghost { border-radius: 6px; color: var(--ink); border: 2px solid var(--ink); background: transparent; font-weight: 600; }
+.ghost.danger { background: var(--bogey); border-color: var(--bogey); color: #fff; }
+.club-link { border-radius: 6px; color: var(--ink); border: 2px solid var(--ink); background: var(--gold); }
+.saved, .confirm p, .copied { color: var(--muted); }
+.share-links a, .site-foot a { color: var(--ink); }
+.site-foot { color: var(--muted); }
+
+.board li, .handovers li, .statgrid div { border-radius: 4px; background: #fff; border: 1.5px solid var(--ink); }
+.board li.first { background: var(--gold); box-shadow: none; }
+.board .rank, .board .pts, .handovers li b, .net, .statgrid b, .records li b, .log-head b, .roller-sum { font-family: var(--display); font-weight: 600; }
+.board .pts { color: var(--birdie); }
+.board li.first .pts { color: var(--ink); }
+.log th, .log td, .vs td, .records li { border-bottom-color: var(--hair); }
+.owed { color: var(--birdie); }
+.countdown-title.flourish::after { background: var(--birdie); border-radius: 0; }
+
+.modal { background: rgba(20, 20, 20, 0.78); }
+.modal-box { border: 2px solid var(--ink); border-radius: 6px; box-shadow: none; }
+.buy { border-radius: 6px; background: var(--gold); color: var(--ink); border: 2px solid var(--ink); box-shadow: none; font-family: var(--display); font-size: 1.2rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.toast { border-radius: 4px; border: 2px solid var(--ink); background: var(--gold); box-shadow: none; }
+.roster button { border-radius: 2px; background: #fff; border: 1.5px solid var(--ink); }
+.field input, .restore input, .code-box input { border: 2px solid var(--ink); border-radius: 4px; }
+.code-box button { border-radius: 4px; }
+.install { background: var(--paper); border: 2px solid var(--ink); }
+.install .go { background: var(--ink); color: #fff; border-radius: 6px; }
+.install .later { border: 2px solid var(--ink); border-radius: 6px; }
+.guide li::before { background: var(--ink); }
+.rules-link { color: var(--birdie); }
+
+/* The roll: black dice with white golf-ball dots on the scorecard. */
+.roller { background: var(--cream); color: var(--ink); }
+.roller-sub { color: var(--birdie); }
+.roller-name { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.roller-total { color: var(--muted); }
+.good-luck { color: var(--ink); }
+.double-text { color: var(--birdie); font-family: var(--display); }
+.face { background: radial-gradient(circle at 30% 22%, #3a3a3a 0%, #1b1b1b 50%, #0b0b0b 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), inset 0 -8px 16px rgba(0,0,0,0.5); }
+.core { background: #0b0b0b; }
+.pip { background:
+  radial-gradient(circle at 32% 30%, rgba(0,0,0,0.13) 0 7%, transparent 8%),
+  radial-gradient(circle at 62% 28%, rgba(0,0,0,0.13) 0 7%, transparent 8%),
+  radial-gradient(circle at 48% 52%, rgba(0,0,0,0.13) 0 7%, transparent 8%),
+  radial-gradient(circle at 28% 62%, rgba(0,0,0,0.13) 0 7%, transparent 8%),
+  radial-gradient(circle at 70% 60%, rgba(0,0,0,0.13) 0 7%, transparent 8%),
+  radial-gradient(circle at 50% 80%, rgba(0,0,0,0.13) 0 7%, transparent 8%),
+  radial-gradient(circle at 35% 30%, #ffffff, #e2e2e2 75%, #bdbdbd 100%);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+.f1 .pip { width: 86%; }
+.shadow { background: rgba(20, 20, 20, 0.35); }
+.roller.is-double .face { box-shadow: inset 0 0 0 3px var(--gold), inset 0 -8px 16px rgba(0,0,0,0.5); }
+.roller.night { color: #fff; }
+.roller.night .face { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35), inset 0 -8px 16px rgba(0,0,0,0.5); }
+.roller.night .roller-total, .roller.night .good-luck { color: #e8e0cc; }
+.roller.night .double-text { color: var(--gold); }
+.roller .ghost { color: var(--ink); border-color: var(--ink); }
+.roller.night .ghost { color: #fff; border-color: #fff; }
+.f1 .pip { background:
+  radial-gradient(circle at 32% 30%, rgba(0,0,0,0.13) 0 5%, transparent 6%),
+  radial-gradient(circle at 62% 28%, rgba(0,0,0,0.13) 0 5%, transparent 6%),
+  radial-gradient(circle at 48% 52%, rgba(0,0,0,0.13) 0 5%, transparent 6%),
+  radial-gradient(circle at 28% 62%, rgba(0,0,0,0.13) 0 5%, transparent 6%),
+  radial-gradient(circle at 70% 60%, rgba(0,0,0,0.13) 0 5%, transparent 6%),
+  radial-gradient(circle at 50% 80%, rgba(0,0,0,0.13) 0 5%, transparent 6%),
+  radial-gradient(circle at 35% 30%, #ffffff, #e2e2e2 75%, #bdbdbd 100%); }
+.roller.night .roller-sub { color: var(--gold); }
+.call.start { background: var(--gold); color: var(--ink); }
 </style>
 
 <main class="app">

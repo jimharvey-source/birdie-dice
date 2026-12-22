@@ -17,7 +17,7 @@
 </script>
 <title>BirdieDice: the dice side game for your golf round</title>
 <meta name="description" content="A free side game for any round of golf. Net birdies roll the dice, double dice roll again, and a second net bogey before your next birdie wipes you out. Plays in your phone's browser.">
-<meta name="theme-color" content="#3a6349">
+<meta name="theme-color" content="#141414">
 <link rel="canonical" href="https://birdie-dice.com/">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
@@ -89,6 +89,38 @@ h2 { margin: 0 0 14px; font: 700 clamp(1.8rem, 4vw, 2.6rem)/1.1 var(--display); 
 footer.site { padding: 36px 0 48px; color: var(--on-ground-muted); font-size: 0.92rem; }
 footer.site .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
 footer.site a { color: var(--on-ground); }
+/* ===== Clubhouse Scoreboard skin (22 Dec 2026): ink, scorecard cream, Allcow yellow, leaderboard red. ===== */
+@font-face { font-family: "Oswald"; font-weight: 500; font-display: swap; src: url("/fonts/oswald-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Oswald"; font-weight: 600; font-display: swap; src: url("/fonts/oswald-latin-600-normal.woff2") format("woff2"); }
+:root { --ink: #141414; --cream: #f4eedf; --card: #f4eedf; --paper: #fffdf7; --muted: #5a5348; --line: #141414; --birdie: #c8102e; --bogey: #1b5e20; --gold: #ffd23f; --on-ground: #f4eedf; --on-ground-muted: #b9b2a2;
+  --display: "Oswald", "Arial Narrow", Impact, sans-serif; }
+html, body { background: var(--ink); }
+.hero, .club, .closer { background: var(--ink); }
+section.band:not(.light) { background: var(--ink); }
+section.band:not(.light) + section.band:not(.light) { border-top: 1px solid #333; }
+h1, h2, .brand, .scene.lead, .closer p.line, .price { text-transform: uppercase; letter-spacing: 0.02em; font-weight: 600; }
+h1 { font-size: clamp(2.6rem, 6.5vw, 4.4rem); line-height: 1.02; }
+.scene.lead { color: var(--gold); font-size: 1.6rem; }
+.scene em { color: var(--gold); }
+.price { color: var(--gold); }
+.top a.play-small, .btn { border-radius: 6px; }
+.btn.primary { background: var(--gold); color: var(--ink); border: 2px solid var(--gold); box-shadow: none; font-family: var(--display); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.light .btn.primary { border-color: var(--ink); }
+.btn.ghost { border: 2px solid var(--on-ground); color: var(--on-ground); }
+.btn.green { background: var(--ink); color: #fff; border: 2px solid var(--ink); font-family: var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.top a.play-small { font-family: var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
+.phone { border-color: #000; border-radius: 30px; box-shadow: 0 0 0 2px #333; }
+.rule, .events .grid div { background: var(--paper); border: 2px solid var(--ink); border-radius: 6px; }
+.rule h3, .events h3 { font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.rule.birdie h3 { color: var(--birdie); }
+.rule.gold h3 { color: var(--ink); }
+.rule.gold { background: var(--gold); }
+.rule.gold p { color: var(--ink); }
+.rule.bogey h3 { color: var(--bogey); }
+.more a { color: var(--birdie); }
+.ticks li::before { color: var(--gold); }
+.light .ticks li::before { color: var(--birdie); }
+footer.site { background: var(--ink); }
 @media (max-width: 860px) {
   .hero-grid, .split, .split.flip { grid-template-columns: 1fr; gap: 36px; }
   .split.flip .shot { order: 2; }

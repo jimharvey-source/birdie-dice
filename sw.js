@@ -1,6 +1,6 @@
 // Birdie Dice offline copy.
 // Change VERSION on every release so phones pick up the new files.
-var VERSION = "birdie-dice-2026-12-21a";
+var VERSION = "birdie-dice-2026-12-22a";
 var FILES = [
   "/",
   "/play",
@@ -15,6 +15,8 @@ var FILES = [
   "/icons/apple-touch-icon.png",
   "/fonts/fraunces-latin-700-normal.woff2",
   "/fonts/ibm-plex-sans-latin-400-normal.woff2",
+  "/fonts/oswald-latin-500-normal.woff2",
+  "/fonts/oswald-latin-600-normal.woff2",
   "/fonts/ibm-plex-sans-latin-500-normal.woff2",
   "/fonts/ibm-plex-sans-latin-600-normal.woff2"
 ];

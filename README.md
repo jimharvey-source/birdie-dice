@@ -100,3 +100,6 @@ new address with their game. Undo history does not travel.
 113 browser checks plus API checks run (v7) in a phone-sized Chromium on 20 Dec 2026, all passed: Bryant's checklist,
 offline reopen, import, the banner link, fonts, 320px width, and an even spread of
 faces over 60,000 rolls, plus the summary, the new bogey rule, undo and redo of the log, sharing, games saved before v2, and the Final Countdown sums from Jim's four-player example, the upgrade pop-ups, payment return, restore, saved players and the Clubhouse.
+
+## v8, 22 Dec 2026: Clubhouse Scoreboard look
+Scorecard cream, ink black, Allcow yellow (#ffd23f), leaderboard red (#c8102e) for birdies and green (#1b5e20) for bogeys and wipeouts. Oswald (OFL, self-hosted) for names, totals and headings. Black dice with white golf-ball dots. New yellow app icon and link-preview image. Styles sit in a "Clubhouse Scoreboard skin" block at the end of each page's CSS.
