@@ -505,6 +505,15 @@ body.pro .masthead h1 { color: var(--gold); }
   radial-gradient(circle at 35% 30%, #ffffff, #e2e2e2 75%, #bdbdbd 100%); }
 .roller.night .roller-sub { color: var(--gold); }
 .call.start { background: var(--gold); color: var(--ink); }
+.roller .table { perspective: 1800px; }
+.face { border-radius: 15%; background: linear-gradient(150deg, #2b2b2b 0%, #161616 45%, #0c0c0c 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); }
+.core { inset: 3%; border-radius: 4%; background: #0e0e0e; }
+.roller.has-landed .face:not(.front) { visibility: hidden; }
+.roller.has-landed .core { visibility: hidden; }
+.roller.is-double .face { box-shadow: inset 0 0 0 3px var(--gold); }
+.roller.night .face { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35); }
+.roller.night.is-double .face { box-shadow: inset 0 0 0 3px var(--gold); }
+.shadow { left: 12%; right: 12%; bottom: -22px; height: 14px; background: rgba(20, 20, 20, 0.28); filter: blur(6px); }
 </style>
 
 <main class="app">
@@ -1931,6 +1940,8 @@ body.pro .masthead h1 { color: var(--gold); }
       cube.style.transition = "";
       cube.style.transform = "rotateX(" + (target[0] + 360 * spinsBetween(3, 5)) + "deg) rotateY(" + (target[1] + 360 * spinsBetween(2, 4)) + "deg)";
       slots[i].classList.remove("toss");
+      var old = cube.querySelectorAll(".face.front");
+      for (var o = 0; o < old.length; o++) old[o].classList.remove("front");
       void slots[i].offsetWidth;
       slots[i].classList.add("toss");
     }
@@ -1941,6 +1952,10 @@ body.pro .masthead h1 { color: var(--gold); }
     var last = p.rolls[p.rolls.length - 1];
     var sum = last[0] + last[1];
     roller.classList.add("has-landed");
+    for (var k = 0; k < 2; k++) {
+      var faces = cubes[k].querySelectorAll(".face");
+      for (var f = 0; f < faces.length; f++) faces[f].classList.toggle("front", faces[f].classList.contains("f" + last[k]));
+    }
     rollerResult.textContent = "";
     if (isDouble(last)) {
       roller.classList.add("is-double");
