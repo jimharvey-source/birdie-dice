@@ -505,6 +505,8 @@ body.pro .masthead h1 { color: var(--gold); }
   radial-gradient(circle at 35% 30%, #ffffff, #e2e2e2 75%, #bdbdbd 100%); }
 .roller.night .roller-sub { color: var(--gold); }
 .call.start { background: var(--gold); color: var(--ink); }
+.rule-list { margin: 0; padding-left: 20px; color: var(--muted); line-height: 1.5; }
+.setup p.rule-head { color: var(--ink); font: 600 1.1rem/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px; }
 .roller .table { perspective: 1800px; }
 .face { border-radius: 15%; background: linear-gradient(150deg, #2b2b2b 0%, #161616 45%, #0c0c0c 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); }
 .core { inset: 3%; border-radius: 4%; background: #0e0e0e; }
@@ -1815,8 +1817,16 @@ body.pro .masthead h1 { color: var(--gold); }
     var form = el("form", "card setup");
     form.id = "setup-form";
     form.noValidate = true;
-    form.appendChild(el("h2", "", "Who's playing?"));
-    form.appendChild(el("p", "rule", "Every score is net, after handicap strokes. A net birdie rolls the dice and adds the score to your total. A net eagle earns two rolls. Double dice roll again. A net bogey puts you on a warning, and a second net bogey before your next birdie or eagle is a wipeout: your total goes back to zero. Pars change nothing."));
+    form.appendChild(el("h2", "", "BirdieDice adds to the fun every time you play"));
+    form.appendChild(el("p", "rule", "BirdieDice adds to the fun, whether you're playing in the monthly medal or a four-ball better ball. Any time someone in your group gets a net birdie or net eagle, they get to roll the digital dice for dots."));
+    var ruleList = el("ul", "rule-list");
+    ruleList.appendChild(el("li", "", "A net birdie rolls the dice once and adds the score to your total"));
+    ruleList.appendChild(el("li", "", "A net eagle earns two rolls of the dice"));
+    form.appendChild(ruleList);
+    form.appendChild(el("p", "rule", "If you roll a double on any throw, you get to roll again."));
+    form.appendChild(el("p", "rule rule-head", "Wipeout"));
+    form.appendChild(el("p", "rule", "A net bogey puts you on a wipeout warning, and a second net bogey before your next birdie or eagle is a total wipeout: your score crashes back to zero."));
+    form.appendChild(el("p", "rule", "Pars change nothing."));
     var rulesLink = el("a", "rules-link", "Read the full rules");
     rulesLink.href = "/rules.html";
     form.appendChild(rulesLink);
