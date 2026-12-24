@@ -41,8 +41,8 @@ a { color: inherit; }
 .wrap { width: min(1080px, 100% - 40px); margin: 0 auto; }
 header.top { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
 .brand { display: flex; align-items: center; gap: 10px; font: 700 1.3rem/1 var(--display); text-decoration: none; }
-.brand img { width: 64px; height: 50px; }
-.brand .brand-dice { color: var(--gold); }
+.brand img { width: 216px; height: 72px; display: block; }
+@media (max-width: 400px) { .brand img { width: 186px; height: 62px; } }
 .top a.play-small { text-decoration: none; padding: 10px 18px; border-radius: 999px; background: var(--gold); color: var(--ink); font-weight: 600; }
 .hero { background: linear-gradient(var(--fairway), var(--rough)); }
 .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items: center; padding: 40px 0 72px; }
@@ -137,7 +137,7 @@ footer.site { background: var(--ink); }
 <div class="hero">
   <div class="wrap">
     <header class="top">
-      <a class="brand" href="/" aria-label="BirdieDice home"><img src="/img/dimples-tile.png" alt="" width="64" height="50"><span>Birdie<span class="brand-dice">Dice</span></span></a>
+      <a class="brand" href="/"><img src="/img/birdiedice-banner.png" alt="BirdieDice. Golf with your buddies, but better." width="216" height="72"></a>
       <a class="play-small" href="/play">Play now</a>
     </header>
     <div class="hero-grid">
