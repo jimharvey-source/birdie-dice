@@ -521,13 +521,31 @@ body.pro .masthead h1 { color: var(--gold); }
 .shadow { left: 12%; right: 12%; bottom: -22px; height: 14px; background: rgba(20, 20, 20, 0.28); filter: blur(6px); }
 /* Yellow masthead to match the logo */
 .masthead { background: #ffd23f; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 10px; }
+/* Header buttons: Clubhouse member, and Become a Clubhouse member while playing */
+.head-actions { display: flex; justify-content: center; margin-top: 8px; }
+.head-actions button { font: 600 0.8rem/1 "Oswald", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: 0.08em; background: #141414; border: 0; border-radius: 6px; padding: 9px 14px; cursor: pointer; }
+.masthead .member { display: none; margin: 0; width: auto; color: #ffd23f; }
+body.pro .masthead .member { display: inline-block; }
+.join-wrap { position: relative; display: none; }
+body:not(.pro)[data-screen="game"] .join-wrap { display: inline-block; }
+.join-club { color: #fff; }
+.head-actions button:hover, .head-actions button:focus-visible { background: #2a2a2a; }
+.join-tip { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; background: #141414; color: #fff; font-size: 0.8rem; padding: 6px 10px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 5; }
+.join-tip::before { content: ""; position: absolute; left: 50%; top: -5px; margin-left: -5px; border: 5px solid transparent; border-top: 0; border-bottom-color: #141414; }
+.join-wrap:hover .join-tip, .join-club:focus-visible + .join-tip { opacity: 1; }
 </style>
 
 <main class="app">
   <header class="masthead">
     <h1 class="banner"><span class="visually-hidden">BirdieDice</span><img src="/img/birdiedice-banner.png" alt="" width="360" height="103"></h1>
     <p class="tagline visually-hidden">Golf with your buddies, but better.</p>
-    <p class="member">Clubhouse member</p>
+    <div class="head-actions">
+      <button type="button" class="member" data-act="clubhouse">Clubhouse member</button>
+      <span class="join-wrap">
+        <button type="button" class="join-club" data-act="show-upsell" aria-describedby="join-tip">Become a Clubhouse member</button>
+        <span class="join-tip" id="join-tip" role="tooltip">Save players and your scores forever</span>
+      </span>
+    </div>
   </header>
   <p class="warning" id="storage-warning" role="alert" hidden>This browser isn't saving your game. Open the link in Safari, outside a private tab, before you start.</p>
   <div id="view" class="app"></div>
@@ -1908,6 +1926,14 @@ body.pro .masthead h1 { color: var(--gold); }
     view.appendChild(below);
   }
 
+  function markScreen(name) { document.body.setAttribute("data-screen", name); }
+  var drawGame0 = drawGame, drawSetup0 = drawSetup, drawSummary0 = drawSummary, drawCount0 = drawCount, drawClubhouse0 = drawClubhouse;
+  drawGame = function () { markScreen("game"); return drawGame0.apply(this, arguments); };
+  drawSetup = function () { markScreen("setup"); return drawSetup0.apply(this, arguments); };
+  drawSummary = function () { markScreen("summary"); return drawSummary0.apply(this, arguments); };
+  drawCount = function () { markScreen("count"); return drawCount0.apply(this, arguments); };
+  drawClubhouse = function () { markScreen("clubhouse"); return drawClubhouse0.apply(this, arguments); };
+
   function draw() {
     if (state.screen === "clubhouse") drawClubhouse();
     else if (state.screen === "count" && state.players.length > 1) drawCount();
@@ -2272,6 +2298,8 @@ body.pro .masthead h1 { color: var(--gold); }
     } else if (act === "install-dismiss") {
       writeJSON(INSTALL_KEY, { at: Date.now() });
       drawSetup();
+    } else if (act === "show-upsell") {
+      showUpsell("start");
     } else if (act === "close-upsell") {
       closeUpsell();
     } else if (act === "clubhouse") {
