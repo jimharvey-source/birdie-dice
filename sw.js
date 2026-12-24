@@ -1,6 +1,6 @@
 // Birdie Dice offline copy.
 // Change VERSION on every release so phones pick up the new files.
-var VERSION = "birdie-dice-2026-12-24c";
+var VERSION = "birdie-dice-2026-12-24d";
 var FILES = [
   "/",
   "/play",
