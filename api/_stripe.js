@@ -13,16 +13,18 @@ function form(params, prefix, out) {
   return out.join("&");
 }
 
-async function stripe(method, path, params) {
+async function stripe(method, path, params, version) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
   const query = params && method === "GET" ? "?" + form(params) : "";
+  const headers = {
+    Authorization: "Bearer " + key,
+    "Content-Type": "application/x-www-form-urlencoded"
+  };
+  if (version) headers["Stripe-Version"] = version;
   const res = await fetch(API + path + query, {
     method: method,
-    headers: {
-      Authorization: "Bearer " + key,
-      "Content-Type": "application/x-www-form-urlencoded"
-    },
+    headers: headers,
     body: method === "GET" ? undefined : form(params || {})
   });
   const data = await res.json();

@@ -8,7 +8,12 @@ module.exports = async function (req, res) {
     const s = await stripe("GET", "/checkout/sessions/" + id);
     if (!isOurPaidSession(s)) return res.status(200).json({ ok: false, error: "Payment not complete" });
     const email = (s.customer_details && s.customer_details.email) || "";
-    return res.status(200).json({ ok: true, email: email });
+    return res.status(200).json({
+      ok: true,
+      email: email,
+      currency: String(s.currency || "gbp").toUpperCase(),
+      value: (s.amount_total || 0) / 100
+    });
   } catch (e) {
     console.error("verify failed:", e.message);
     return res.status(502).json({ ok: false, error: "Could not check the payment right now." });

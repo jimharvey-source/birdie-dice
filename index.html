@@ -207,15 +207,15 @@ header.top { padding: 6px 0; }
     <div>
       <p class="kicker">The Clubhouse</p>
       <h2>The bragging rights last longer than the drive home.</h2>
-      <p class="lede">The game is free. The Clubhouse upgrade, just &pound;4.99 for life, allows you to store every round on your phone and turns them into a running record of who owes who. You can:</p>
+      <p class="lede">The game is free. The Clubhouse upgrade, just <span class="js-price">&pound;4.99</span> for life, allows you to store every round on your phone and turns them into a running record of who owes who. You can:</p>
       <ul class="ticks">
         <li>Save players: so if you play with a regular group you just tap a name instead of typing it in new every time</li>
         <li>Lifetime tallies against each of your mates so you can see who&rsquo;s the biggest bandit</li>
         <li>Individual net birdies, eagles, double dice and wipeouts, all counted and recorded forever</li>
         <li>Your nemesis, who has robbed you all year; your favourite customer, who has funded your lavish lifestyle; and the Clubhouse records</li>
       </ul>
-      <p class="price">&pound;4.99</p>
-      <p class="note">One payment, including VAT. No subscription. Unlock it from inside the game.</p>
+      <p class="price js-price">&pound;4.99</p>
+      <p class="note"><span class="js-tax">One payment, including VAT.</span> No subscription. Unlock it from inside the game.</p>
       <div class="cta"><a class="btn primary" href="/play">Open the game</a></div>
     </div>
     <div class="phone shot"><img src="/img/game.jpg" alt="The game screen: three player cards with their dots, dice and Birdie, Eagle and Bogey buttons" width="585" height="1266" loading="lazy"></div>
@@ -251,5 +251,13 @@ header.top { padding: 6px 0; }
 
 <script defer src="/_vercel/insights/script.js"></script>
 <script src="/consent.js" defer></script>
+<script>
+// Show visitors outside the UK their own price. If this fails, the UK price stays.
+fetch("/api/price").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+  if (!d || !d.ok || !d.label) return;
+  document.querySelectorAll(".js-price").forEach(function (n) { n.textContent = d.label; });
+  document.querySelectorAll(".js-tax").forEach(function (n) { n.textContent = d.tax; });
+}).catch(function () {});
+</script>
 </body>
 </html>

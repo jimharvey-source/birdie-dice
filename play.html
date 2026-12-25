@@ -1043,7 +1043,8 @@ body:not(.pro)[data-screen="game"] .join-wrap { display: inline-block; }
   var PRO_KEY = "birdie-dice-pro";
   var HISTORY_KEY = "birdie-dice-history";
   var ROSTER_KEY = "birdie-dice-players";
-  var PRICE = "\u00a34.99";
+  // The UK price, until /api/price says what this visitor pays.
+  var PRICE = { label: "\u00a34.99", currency: "GBP", value: 4.99, tax: "One payment." };
 
   function readJSON(key, fallback) {
     try { var v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? fallback : v; }
@@ -1253,8 +1254,8 @@ body:not(.pro)[data-screen="game"] .join-wrap { display: inline-block; }
       box.appendChild(el("p", "", "Upgrade to the BirdieDice Clubhouse and the bragging rights last longer than the drive home."));
     }
     box.appendChild(perksList());
-    box.appendChild(button("buy", "Buy now for " + PRICE, { act: "buy" }));
-    box.appendChild(el("p", "price-note", "One payment. No subscription. Works on this phone."));
+    box.appendChild(button("buy", buyLabel(), { act: "buy" }));
+    box.appendChild(el("p", "price-note", priceNote()));
     codeMsg = "";
     box.appendChild(codeBox("popup"));
     box.appendChild(button("not-now", "Not now", { act: "close-upsell" }));
@@ -1263,16 +1264,30 @@ body:not(.pro)[data-screen="game"] .join-wrap { display: inline-block; }
     var buy = box.querySelector(".buy");
     if (buy) buy.focus();
   }
+  function buyLabel() { return "Buy now for " + PRICE.label; }
+  function priceNote() { return PRICE.tax + " No subscription. Works on this phone. Refunds within 14 days on request."; }
+
+  // Ask what this visitor pays, then correct any price already on screen. Offline, the UK price stays.
+  function loadPrice() {
+    if (isPro()) return;
+    fetch("/api/price").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.ok || !d.label) return;
+      PRICE = d;
+      Array.prototype.forEach.call(document.querySelectorAll("button.buy:not([disabled])"), function (b) { b.textContent = buyLabel(); });
+      Array.prototype.forEach.call(document.querySelectorAll(".price-note"), function (n) { n.textContent = priceNote(); });
+    }).catch(function () { /* No signal: keep the UK price. */ });
+  }
+
   function closeUpsell() { upsell.hidden = true; upsell.textContent = ""; }
 
   function startCheckout(btn) {
     if (btn) { btn.disabled = true; btn.textContent = "Opening secure checkout\u2026"; }
-    if (window.bdTrack) window.bdTrack("begin_checkout", { currency: "GBP", value: 4.99 });
+    if (window.bdTrack) window.bdTrack("begin_checkout", { currency: PRICE.currency, value: PRICE.value });
     fetch("/api/checkout", { method: "POST" }).then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.ok && d.url) { location.href = d.url; return; }
       throw new Error("no url");
     }).catch(function () {
-      if (btn) { btn.disabled = false; btn.textContent = "Buy now for " + PRICE; }
+      if (btn) { btn.disabled = false; btn.textContent = buyLabel(); }
       toast("Checkout is not available right now. Please try again in a moment.");
     });
   }
@@ -1295,7 +1310,7 @@ body:not(.pro)[data-screen="game"] .join-wrap { display: inline-block; }
     fetch("/api/verify?session_id=" + encodeURIComponent(paid)).then(function (r) { return r.json(); }).then(function (d) {
       if (d && d.ok) {
         unlock(d.email);
-        if (window.bdTrack) window.bdTrack("purchase", { transaction_id: paid, currency: "GBP", items: [{ item_name: "BirdieDice Clubhouse" }] });
+        if (window.bdTrack) window.bdTrack("purchase", { transaction_id: paid, currency: d.currency || "GBP", value: d.value || 0, items: [{ item_name: "BirdieDice Clubhouse" }] });
         toast("Welcome to the Clubhouse. Thank you!");
         draw();
       } else {
@@ -1338,8 +1353,8 @@ body:not(.pro)[data-screen="game"] .join-wrap { display: inline-block; }
         ? "This phone has already kept " + plural(data.rounds, "round", "rounds") + ". Unlock the Clubhouse to see the lifetime tallies."
         : "Every round you finish is kept on this phone. Unlock the Clubhouse to see the lifetime tallies."));
       pitch.appendChild(perksList());
-      pitch.appendChild(button("buy", "Buy now for " + PRICE, { act: "buy" }));
-      pitch.appendChild(el("p", "price-note", "One payment. No subscription. Works on this phone."));
+      pitch.appendChild(button("buy", buyLabel(), { act: "buy" }));
+      pitch.appendChild(el("p", "price-note", priceNote()));
       pitch.appendChild(codeBox("club"));
       view.appendChild(pitch);
 
@@ -2469,6 +2484,7 @@ body:not(.pro)[data-screen="game"] .join-wrap { display: inline-block; }
   paintMember();
   draw();
   checkReturn();
+  loadPrice();
   try {
     if (/[?&]install=1/.test(location.search)) {
       history.replaceState(null, "", location.pathname);

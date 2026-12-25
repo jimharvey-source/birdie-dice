@@ -17,7 +17,7 @@ Bryant's handover spec (`../Birdie-Dice-handover.md`) describes the game and sti
 | `manifest.webmanifest`, `icons/` | Home Screen install and icons. |
 | `fonts/` | Fraunces and IBM Plex Sans, served from the site (OFL licences included). |
 | `vercel.json` | Cache and security headers. |
-| `api/` | Stripe checkout, verify and restore (Vercel functions, no packages). |
+| `api/` | Stripe checkout, verify and restore, plus the price for each country (Vercel functions, no packages). |
 | `rules.html`, `terms.html` | How to play; terms of sale for the Clubhouse. |
 
 ## Changes from Bryant's Netlify version (20 Dec 2026)
@@ -103,3 +103,12 @@ faces over 60,000 rolls, plus the summary, the new bogey rule, undo and redo of 
 
 ## v8, 22 Dec 2026: Clubhouse Scoreboard look
 Scorecard cream, ink black, Allcow yellow (#ffd23f), leaderboard red (#c8102e) for birdies and green (#1b5e20) for bogeys and wipeouts. Oswald (OFL, self-hosted) for names, totals and headings. Black dice with white golf-ball dots. New yellow app icon and link-preview image. Styles sit in a "Clubhouse Scoreboard skin" block at the end of each page's CSS.
+
+## v9, 25 Dec 2026: selling outside the UK
+- Paid checkouts go through **Stripe Managed Payments**: Stripe's company Link is the seller, and it charges, files and pays the VAT or sales tax. Buyers see "Sold through Link" on the receipt.
+- One Stripe price, price_1UqWf0PNGM6yegi0gOihzhvb: £4.99 inc VAT, €5.99 inc VAT, $5.99 plus sales tax. Other countries pay the pound price, converted by Stripe.
+- `api/_market.js` holds the prices shown and the country rules. `api/price.js` tells the pages what to show, from Vercel's country header.
+- If Managed Payments refuses a checkout, UK buyers fall back to the old checkout (Allcow sells, UK VAT). Buyers elsewhere see "Checkout is not available right now", because we are registered for VAT in the UK only. The Vercel log says "managed checkout failed".
+- Friends' codes always use the old checkout at £0.
+- Off switch: set `MANAGED_PAYMENTS` to `off` in Vercel and redeploy. Everyone then gets the old £4.99 checkout. The terms page would need changing back too.
+- `STRIPE_MANAGED_PRICE_ID` in Vercel overrides the price in the code. It is not needed today.
